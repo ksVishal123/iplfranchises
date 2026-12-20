@@ -1,0 +1,115 @@
+{
+  "auctionOverview": {
+    "season": 2027,
+    "edition": "20th Edition of TATA IPL",
+    "auctionDate": "December 16, 2026",
+    "venue": "ITC Grand Goa, India",
+    "retentionDeadline": "November 17, 2026",
+    "totalPlayersSold": 68,
+    "overseasPlayersSold": 21,
+    "uncappedPlayersSold": 43,
+    "totalAuctionSpendCr": 223.25,
+    "totalRetained": 184,
+    "overseasRetained": 55,
+    "totalRetentionSpendCr": 1002.05,
+    "totalReleased": 89,
+    "officialReferenceUrl": "https://www.iplt20.com/auction/2027/teams",
+    "retentionsArticleUrl": "https://www.iplt20.com/news/article/tata-ipl-2027-player-retentions-announced",
+    "dataStatusNote": "All IPL 2027 squads, retentions, trades, and Goa auction prices reflect verified post-auction official data (Dec 2026). Historical season records are clearly separated and span IPL 2008–2026."
+  },
+  "seasons": [
+    { "year": 2026, "winner": "Royal Challengers Bengaluru", "winnerId": "rcb", "runnerUp": "Gujarat Titans", "margin": "Won by 5 wickets", "venue": "M. Chinnaswamy Stadium, Bengaluru" },
+    { "year": 2025, "winner": "Royal Challengers Bengaluru", "winnerId": "rcb", "runnerUp": "Punjab Kings", "margin": "Won by 6 runs", "venue": "Narendra Modi Stadium, Ahmedabad" },
+    { "year": 2024, "winner": "Kolkata Knight Riders", "winnerId": "kkr", "runnerUp": "Sunrisers Hyderabad", "margin": "Won by 8 wickets", "venue": "M. A. Chidambaram Stadium, Chennai" },
+    { "year": 2023, "winner": "Chennai Super Kings", "winnerId": "csk", "runnerUp": "Gujarat Titans", "margin": "Won by 5 wickets (DLS)", "venue": "Narendra Modi Stadium, Ahmedabad" },
+    { "year": 2022, "winner": "Gujarat Titans", "winnerId": "gt", "runnerUp": "Rajasthan Royals", "margin": "Won by 7 wickets", "venue": "Narendra Modi Stadium, Ahmedabad" },
+    { "year": 2021, "winner": "Chennai Super Kings", "winnerId": "csk", "runnerUp": "Kolkata Knight Riders", "margin": "Won by 27 runs", "venue": "Dubai International Cricket Stadium" },
+    { "year": 2020, "winner": "Mumbai Indians", "winnerId": "mi", "runnerUp": "Delhi Capitals", "margin": "Won by 5 wickets", "venue": "Dubai International Cricket Stadium" },
+    { "year": 2019, "winner": "Mumbai Indians", "winnerId": "mi", "runnerUp": "Chennai Super Kings", "margin": "Won by 1 run", "venue": "Rajiv Gandhi Intl. Stadium, Hyderabad" },
+    { "year": 2018, "winner": "Chennai Super Kings", "winnerId": "csk", "runnerUp": "Sunrisers Hyderabad", "margin": "Won by 8 wickets", "venue": "Wankhede Stadium, Mumbai" },
+    { "year": 2017, "winner": "Mumbai Indians", "winnerId": "mi", "runnerUp": "Rising Pune Supergiant", "margin": "Won by 1 run", "venue": "Rajiv Gandhi Intl. Stadium, Hyderabad" },
+    { "year": 2016, "winner": "Sunrisers Hyderabad", "winnerId": "srh", "runnerUp": "Royal Challengers Bangalore", "margin": "Won by 8 runs", "venue": "M. Chinnaswamy Stadium, Bengaluru" },
+    { "year": 2015, "winner": "Mumbai Indians", "winnerId": "mi", "runnerUp": "Chennai Super Kings", "margin": "Won by 41 runs", "venue": "Eden Gardens, Kolkata" },
+    { "year": 2014, "winner": "Kolkata Knight Riders", "winnerId": "kkr", "runnerUp": "Kings XI Punjab", "margin": "Won by 3 wickets", "venue": "M. Chinnaswamy Stadium, Bengaluru" },
+    { "year": 2013, "winner": "Mumbai Indians", "winnerId": "mi", "runnerUp": "Chennai Super Kings", "margin": "Won by 23 runs", "venue": "Eden Gardens, Kolkata" },
+    { "year": 2012, "winner": "Kolkata Knight Riders", "winnerId": "kkr", "runnerUp": "Chennai Super Kings", "margin": "Won by 5 wickets", "venue": "M. A. Chidambaram Stadium, Chennai" },
+    { "year": 2011, "winner": "Chennai Super Kings", "winnerId": "csk", "runnerUp": "Royal Challengers Bangalore", "margin": "Won by 58 runs", "venue": "M. A. Chidambaram Stadium, Chennai" },
+    { "year": 2010, "winner": "Chennai Super Kings", "winnerId": "csk", "runnerUp": "Mumbai Indians", "margin": "Won by 22 runs", "venue": "DY Patil Stadium, Navi Mumbai" },
+    { "year": 2009, "winner": "Deccan Chargers", "winnerId": "dc-old", "runnerUp": "Royal Challengers Bangalore", "margin": "Won by 6 runs", "venue": "Wanderers Stadium, Johannesburg" },
+    { "year": 2008, "winner": "Rajasthan Royals", "winnerId": "rr", "runnerUp": "Chennai Super Kings", "margin": "Won by 3 wickets", "venue": "DY Patil Stadium, Navi Mumbai" }
+  ],
+  "allTimeRecords": [
+    {
+      "id": "rec-most-runs",
+      "category": "All-Time Leading Run Scorer",
+      "holder": "Virat Kohli",
+      "teamContext": "Royal Challengers Bengaluru",
+      "value": "9,336 Runs",
+      "detail": "Also holds IPL records for most centuries (9), most fifties (68), and single-season runs (973 in 2016).",
+      "era": "Historical (2008–2026)"
+    },
+    {
+      "id": "rec-most-wickets",
+      "category": "All-Time Leading Wicket Taker",
+      "holder": "Yuzvendra Chahal",
+      "teamContext": "PBKS / RR / RCB / MI",
+      "value": "233 Wickets",
+      "detail": "First bowler in IPL history to surpass 200 career wickets; plays for Punjab Kings in IPL 2027.",
+      "era": "Historical (2013–2026)"
+    },
+    {
+      "id": "rec-most-expensive-ipl",
+      "category": "Most Expensive Auction Buy (All-Time)",
+      "holder": "Matheesha Pathirana",
+      "teamContext": "Mumbai Indians (IPL 2027 Auction)",
+      "value": "₹28.00 Cr",
+      "detail": "Shattered the all-time IPL auction record on December 16, 2026 in Goa.",
+      "era": "IPL 2027 Record"
+    },
+    {
+      "id": "rec-most-expensive-uncapped",
+      "category": "Most Expensive Uncapped Player (All-Time)",
+      "holder": "Siddharth Joon",
+      "teamContext": "Lucknow Super Giants (IPL 2027 Auction)",
+      "value": "₹19.75 Cr",
+      "detail": "20-year-old wicketkeeper-batter set a historic benchmark for uncapped talent in Goa.",
+      "era": "IPL 2027 Record"
+    },
+    {
+      "id": "rec-most-titles",
+      "category": "Most Championship Titles",
+      "holder": "MI & CSK (Tied)",
+      "teamContext": "Mumbai Indians & Chennai Super Kings",
+      "value": "5 Titles Each",
+      "detail": "MI (2013, 2015, 2017, 2019, 2020) and CSK (2010, 2011, 2018, 2021, 2023) lead the honours board.",
+      "era": "Historical (2008–2026)"
+    },
+    {
+      "id": "rec-highest-win-pct",
+      "category": "Highest Franchise Win Percentage",
+      "holder": "Gujarat Titans",
+      "teamContext": "2022–2026 (77 Matches)",
+      "value": "61.0%",
+      "detail": "47 wins in 77 matches with three finals appearances and one championship since debuting in 2022.",
+      "era": "Historical (2022–2026)"
+    },
+    {
+      "id": "rec-most-matches-won",
+      "category": "Most Career Wins by a Franchise",
+      "holder": "Mumbai Indians",
+      "teamContext": "2008–2026 (291 Matches)",
+      "value": "155 Wins",
+      "detail": "Leads all franchises in total matches played and matches won across 19 completed seasons.",
+      "era": "Historical (2008–2026)"
+    },
+    {
+      "id": "rec-most-catches",
+      "category": "Most Outfield Catches",
+      "holder": "Virat Kohli",
+      "teamContext": "Royal Challengers Bengaluru",
+      "value": "126 Catches",
+      "detail": "Leads all non-wicketkeepers in career IPL catches through the 2026 season.",
+      "era": "Historical (2008–2026)"
+    }
+  ]
+}

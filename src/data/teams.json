@@ -1,0 +1,628 @@
+[
+  {
+    "id": "csk",
+    "name": "Chennai Super Kings",
+    "shortName": "CSK",
+    "tagline": "Whistle Podu — Five-Time Champions",
+    "city": "Chennai, Tamil Nadu",
+    "homeStadium": "M. A. Chidambaram Stadium (Chepauk)",
+    "stadiumCapacity": "38,200",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#F9CD05",
+      "secondary": "#1D418C",
+      "accent": "#FDB913",
+      "gradientFrom": "#F9CD05",
+      "gradientTo": "#B58300",
+      "glow": "rgba(249, 205, 5, 0.32)"
+    },
+    "management": {
+      "captain": "Ruturaj Gaikwad",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Zaheer Khan",
+      "mentor": "MS Dhoni",
+      "supportStaff": [
+        { "role": "Assistant Coach", "name": "Albie Morkel" },
+        { "role": "Assistant Coach", "name": "Gareth Batty" },
+        { "role": "Assistant Coach", "name": "Sridharan Sriram" },
+        { "role": "Bowling Coach", "name": "Mohit Sharma" },
+        { "role": "Fielding Coach", "name": "James Foster" },
+        { "role": "Head of Cricket Analytics & Recruitment", "name": "AR Srikkanth" }
+      ]
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 28.05,
+      "auctionSpendCr": 14.70,
+      "remainingPurseCr": 19.35,
+      "playersBoughtCount": 7,
+      "retainedCount": 17,
+      "tradedInCount": 1,
+      "topBuy": "Samant Jakhar",
+      "topBuyPriceCr": 5.20,
+      "topBuyPriceDisplay": "₹5.20 Cr"
+    },
+    "history": {
+      "titles": 5,
+      "titleYears": [2010, 2011, 2018, 2021, 2023],
+      "runnerUpYears": [2008, 2012, 2013, 2015, 2019],
+      "matchesPlayed": 267,
+      "wins": 148,
+      "losses": 116,
+      "winPercentage": 55.4,
+      "summary": "One of the most storied dynasties in franchise cricket, Chennai Super Kings enter IPL 2027 in a historic new chapter with Zaheer Khan as Head Coach and MS Dhoni transitioning into the Team Mentor role alongside captain Ruturaj Gaikwad.",
+      "milestones": [
+        "Joint-most IPL championships in league history (5 titles)",
+        "10 IPL Final appearances — most by any franchise",
+        "MS Dhoni transitioned from active player to Team Mentor for IPL 2027",
+        "Finished IPL 2027 Goa Auction with the highest remaining purse (₹19.35 Cr)"
+      ]
+    },
+    "released2027": [
+      "MS Dhoni (Retired / Team Mentor)",
+      "Matt Henry",
+      "Spencer Johnson",
+      "Matthew Short",
+      "Akash Madhwal",
+      "Aman Khan",
+      "Dian Forrester",
+      "Kuldip Yadav",
+      "Macneil Noronha",
+      "Zak Foulkes"
+    ],
+    "notes2027": "Liam Livingstone was traded in from SRH prior to the auction but announced his retirement from the IPL on the morning of the December 16, 2026 auction."
+  },
+  {
+    "id": "dc",
+    "name": "Delhi Capitals",
+    "shortName": "DC",
+    "tagline": "Roar Macha — Built For The Capital",
+    "city": "New Delhi",
+    "homeStadium": "Arun Jaitley Stadium",
+    "stadiumCapacity": "35,200",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#17479E",
+      "secondary": "#EF1B23",
+      "accent": "#3B82F6",
+      "gradientFrom": "#1D4ED8",
+      "gradientTo": "#B91C1C",
+      "glow": "rgba(37, 99, 235, 0.35)"
+    },
+    "management": {
+      "captain": "KL Rahul",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Sourav Ganguly",
+      "mentor": "Not confirmed",
+      "supportStaff": [
+        { "role": "Batting & Assistant Coach", "name": "Yuvraj Singh" }
+      ]
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 39.50,
+      "auctionSpendCr": 36.80,
+      "remainingPurseCr": 2.70,
+      "playersBoughtCount": 9,
+      "retainedCount": 14,
+      "tradedInCount": 2,
+      "topBuy": "Sonny Baker",
+      "topBuyPriceCr": 24.00,
+      "topBuyPriceDisplay": "₹24.00 Cr"
+    },
+    "history": {
+      "titles": 0,
+      "titleYears": [],
+      "runnerUpYears": [2020],
+      "matchesPlayed": 280,
+      "wins": 125,
+      "losses": 147,
+      "winPercentage": 46.1,
+      "summary": "Re-energized under Head Coach Sourav Ganguly and newly appointed captain KL Rahul, Delhi Capitals stunned the 2027 off-season by trading Rishabh Pant back home and leading all franchises in auction spend at ₹36.80 Crore.",
+      "milestones": [
+        "Highest auction spend at IPL 2027 Goa Auction (₹36.80 Cr across 9 buys)",
+        "Acquired England fast bowler Sonny Baker for ₹24.00 Cr — 2nd most expensive buy of IPL 2027",
+        "Blockbuster trade reunited Rishabh Pant with Delhi Capitals",
+        "IPL 2020 Finalists seeking their maiden championship trophy"
+      ]
+    },
+    "released2027": [
+      "Mitchell Starc",
+      "Anrich Nortje",
+      "Kuldeep Yadav (Traded to LSG)",
+      "T. Natarajan (Traded to SRH)"
+    ]
+  },
+  {
+    "id": "gt",
+    "name": "Gujarat Titans",
+    "shortName": "GT",
+    "tagline": "Aava De — Precision & Power",
+    "city": "Ahmedabad, Gujarat",
+    "homeStadium": "Narendra Modi Stadium",
+    "stadiumCapacity": "132,000",
+    "foundedYear": 2022,
+    "colors": {
+      "primary": "#1B2133",
+      "secondary": "#DBBE6E",
+      "accent": "#E5C878",
+      "gradientFrom": "#283556",
+      "gradientTo": "#8B6F2C",
+      "glow": "rgba(219, 190, 110, 0.30)"
+    },
+    "management": {
+      "captain": "Shubman Gill",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Ashish Nehra",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 8.75,
+      "auctionSpendCr": 3.80,
+      "remainingPurseCr": 5.25,
+      "playersBoughtCount": 3,
+      "retainedCount": 20,
+      "tradedInCount": 2,
+      "topBuy": "Anrich Nortje",
+      "topBuyPriceCr": 3.20,
+      "topBuyPriceDisplay": "₹3.20 Cr"
+    },
+    "history": {
+      "titles": 1,
+      "titleYears": [2022],
+      "runnerUpYears": [2023, 2026],
+      "matchesPlayed": 77,
+      "wins": 47,
+      "losses": 30,
+      "winPercentage": 61.0,
+      "summary": "Boasting the highest win percentage in IPL history and fresh off an IPL 2026 Finals run, Gujarat Titans prioritized unmatched continuity — retaining 22 players before surgically adding express pacer Anrich Nortje in Goa.",
+      "milestones": [
+        "Highest all-time IPL win percentage (~61.0%)",
+        "IPL 2022 Champions in their inaugural season",
+        "Three-time IPL Finalists (2022, 2023, 2026) within their first five seasons",
+        "Retained the most players heading into the IPL 2027 Auction (22 pre-auction roster slots)"
+      ]
+    },
+    "released2027": [
+      "Gurnoor Singh Brar (Traded to PBKS)",
+      "Select backup squad releases (Retained 22 players)"
+    ]
+  },
+  {
+    "id": "kkr",
+    "name": "Kolkata Knight Riders",
+    "shortName": "KKR",
+    "tagline": "Korbo Lorbo Jeetbo — Three-Time Champions",
+    "city": "Kolkata, West Bengal",
+    "homeStadium": "Eden Gardens",
+    "stadiumCapacity": "66,000",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#3A225D",
+      "secondary": "#F2C029",
+      "accent": "#A855F7",
+      "gradientFrom": "#5B21B6",
+      "gradientTo": "#B48315",
+      "glow": "rgba(168, 85, 247, 0.34)"
+    },
+    "management": {
+      "captain": "Not confirmed",
+      "captainConfirmed": false,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Abhishek Nayar",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 41.65,
+      "auctionSpendCr": 31.40,
+      "remainingPurseCr": 10.25,
+      "playersBoughtCount": 8,
+      "retainedCount": 17,
+      "tradedInCount": 0,
+      "topBuy": "Ben Stokes",
+      "topBuyPriceCr": 14.00,
+      "topBuyPriceDisplay": "₹14.00 Cr"
+    },
+    "history": {
+      "titles": 3,
+      "titleYears": [2012, 2014, 2024],
+      "runnerUpYears": [2021],
+      "matchesPlayed": 279,
+      "wins": 140,
+      "losses": 131,
+      "winPercentage": 50.9,
+      "summary": "Three-time champions Kolkata Knight Riders pair explosive retained match-winners Cameron Green, Rinku Singh, Sunil Narine, and Varun Chakaravarthy with blockbuster 2027 auction buys Ben Stokes, Dan Lawrence, and Nehal Wadhera.",
+      "milestones": [
+        "Three-time IPL Champions (2012, 2014, 2024)",
+        "Headlined IPL 2027 Goa Auction by signing Ben Stokes (₹14.00 Cr) & Dan Lawrence (₹9.00 Cr)",
+        "Home fortress Eden Gardens — one of world cricket's grandest arenas",
+        "Official IPL 2027 captaincy appointment remains unconfirmed following Ajinkya Rahane's retirement"
+      ]
+    },
+    "released2027": [
+      "Matheesha Pathirana",
+      "Rachin Ravindra",
+      "Ajinkya Rahane (Retired)",
+      "Mustafizur Rahman",
+      "Lockie Ferguson",
+      "Adam Milne"
+    ]
+  },
+  {
+    "id": "lsg",
+    "name": "Lucknow Super Giants",
+    "shortName": "LSG",
+    "tagline": "Gazab Andaz — Fearless New Era",
+    "city": "Lucknow, Uttar Pradesh",
+    "homeStadium": "BRSABV Ekana Cricket Stadium",
+    "stadiumCapacity": "50,000",
+    "foundedYear": 2022,
+    "colors": {
+      "primary": "#0057E2",
+      "secondary": "#F26522",
+      "accent": "#38BDF8",
+      "gradientFrom": "#0369A1",
+      "gradientTo": "#C2410C",
+      "glow": "rgba(56, 189, 248, 0.32)"
+    },
+    "management": {
+      "captain": "Not confirmed",
+      "captainConfirmed": false,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Justin Langer",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 47.45,
+      "auctionSpendCr": 34.05,
+      "remainingPurseCr": 16.80,
+      "playersBoughtCount": 8,
+      "retainedCount": 15,
+      "tradedInCount": 2,
+      "topBuy": "Siddharth Joon",
+      "topBuyPriceCr": 19.75,
+      "topBuyPriceDisplay": "₹19.75 Cr"
+    },
+    "history": {
+      "titles": 0,
+      "titleYears": [],
+      "runnerUpYears": [],
+      "matchesPlayed": 72,
+      "wins": 34,
+      "losses": 36,
+      "winPercentage": 47.2,
+      "summary": "Entering the Goa auction with the league's largest purse (₹47.45 Cr), Lucknow Super Giants made history by breaking the all-time uncapped player record for 20-year-old Siddharth Joon (₹19.75 Cr) and acquiring Kuldeep Yadav via trade.",
+      "milestones": [
+        "Entered IPL 2027 Auction with the largest purse of any franchise (₹47.45 Cr)",
+        "Signed Siddharth Joon for ₹19.75 Cr — most expensive uncapped player in IPL history",
+        "Traded in premier India wrist-spinner Kuldeep Yadav from Delhi Capitals",
+        "Official IPL 2027 captaincy remains unconfirmed following Rishabh Pant's trade to DC"
+      ]
+    },
+    "released2027": [
+      "Rishabh Pant (Traded to DC)",
+      "Mohammed Shami (Traded to RR)",
+      "Manimaran Siddharth (Traded to RR)",
+      "Mitchell Marsh (Withdrew)",
+      "Anrich Nortje",
+      "Avesh Khan"
+    ]
+  },
+  {
+    "id": "mi",
+    "name": "Mumbai Indians",
+    "shortName": "MI",
+    "tagline": "Duniya Hila Denge — Five-Time Champions",
+    "city": "Mumbai, Maharashtra",
+    "homeStadium": "Wankhede Stadium",
+    "stadiumCapacity": "33,108",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#004BA0",
+      "secondary": "#D1AB3E",
+      "accent": "#2563EB",
+      "gradientFrom": "#004BA0",
+      "gradientTo": "#0A1E46",
+      "glow": "rgba(0, 75, 160, 0.42)"
+    },
+    "management": {
+      "captain": "Rohit Sharma",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Kieron Pollard",
+      "mentor": "Sachin Tendulkar",
+      "supportStaff": [
+        { "role": "Batting Coach", "name": "Robin Uthappa" },
+        { "role": "Bowling Coach", "name": "Mitchell McClenaghan" },
+        { "role": "Fielding Coach", "name": "T Dilip" }
+      ]
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 32.60,
+      "auctionSpendCr": 30.10,
+      "remainingPurseCr": 0.15,
+      "playersBoughtCount": 8,
+      "retainedCount": 15,
+      "tradedInCount": 1,
+      "topBuy": "Matheesha Pathirana",
+      "topBuyPriceCr": 28.00,
+      "topBuyPriceDisplay": "₹28.00 Cr"
+    },
+    "history": {
+      "titles": 5,
+      "titleYears": [2013, 2015, 2017, 2019, 2020],
+      "runnerUpYears": [2010],
+      "matchesPlayed": 291,
+      "wins": 155,
+      "losses": 132,
+      "winPercentage": 53.9,
+      "summary": "The five-time champions made the boldest statement of IPL 2027: returning Rohit Sharma to the helm, promoting Kieron Pollard to Head Coach, trading in Arshdeep Singh, and shattering the all-time IPL auction record for Matheesha Pathirana at ₹28.00 Crore.",
+      "milestones": [
+        "Joint-most IPL titles (5) and most all-time match wins in IPL history (155+)",
+        "Shattered all-time IPL auction record with ₹28.00 Cr bid for Matheesha Pathirana",
+        "Blockbuster trade brought India T20 spearhead Arshdeep Singh to Wankhede",
+        "Finalized a 24-player squad with just ₹15 Lakh remaining in the purse"
+      ]
+    },
+    "released2027": [
+      "Hardik Pandya (Traded to PBKS)",
+      "Trent Boult",
+      "Deepak Chahar",
+      "AM Ghazanfar",
+      "Mayank Markande",
+      "Keshav Maharaj",
+      "Mahipal Lomror",
+      "Robin Minz",
+      "Atharva Ankolekar",
+      "Danish Malewar",
+      "Mayank Rawat",
+      "Mohammad Izhar",
+      "Ruchit Ahir"
+    ]
+  },
+  {
+    "id": "pbks",
+    "name": "Punjab Kings",
+    "shortName": "PBKS",
+    "tagline": "Sadda Punjab — Relentless Firepower",
+    "city": "Mullanpur, Chandigarh",
+    "homeStadium": "Maharaja Yadavindra Singh International Cricket Stadium",
+    "stadiumCapacity": "38,000",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#ED1B24",
+      "secondary": "#D4AF37",
+      "accent": "#F87171",
+      "gradientFrom": "#DC2626",
+      "gradientTo": "#7F1D1D",
+      "glow": "rgba(237, 27, 36, 0.36)"
+    },
+    "management": {
+      "captain": "Shreyas Iyer",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Ricky Ponting",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 18.60,
+      "auctionSpendCr": 12.65,
+      "remainingPurseCr": 11.95,
+      "playersBoughtCount": 7,
+      "retainedCount": 16,
+      "tradedInCount": 2,
+      "topBuy": "Trent Boult",
+      "topBuyPriceCr": 5.20,
+      "topBuyPriceDisplay": "₹5.20 Cr"
+    },
+    "history": {
+      "titles": 0,
+      "titleYears": [],
+      "runnerUpYears": [2014, 2025],
+      "matchesPlayed": 277,
+      "wins": 126,
+      "losses": 145,
+      "winPercentage": 45.5,
+      "summary": "Under Shreyas Iyer and Ricky Ponting, Punjab Kings executed one of the biggest trades in IPL history by landing Hardik Pandya, then paired him with auction acquisitions Trent Boult and Akash Deep to assemble a powerhouse 25-man roster.",
+      "milestones": [
+        "Two-time IPL Finalists (2014, 2025)",
+        "Acquired marquee Indian all-rounder Hardik Pandya via ₹18.00 Cr trade from MI",
+        "Signed New Zealand swing master Trent Boult (₹5.20 Cr) & Akash Deep (₹3.20 Cr) at Goa Auction",
+        "Full 25-player squad featuring 8 international stars and ₹11.95 Cr leftover purse"
+      ]
+    },
+    "released2027": [
+      "Arshdeep Singh (Traded to MI)",
+      "Suryansh Shedge (Traded to GT)",
+      "Marco Jansen (Retired from IPL post-retention)"
+    ]
+  },
+  {
+    "id": "rr",
+    "name": "Rajasthan Royals",
+    "shortName": "RR",
+    "tagline": "Halla Bol — Inaugural Champions",
+    "city": "Jaipur, Rajasthan",
+    "homeStadium": "Sawai Mansingh Stadium",
+    "stadiumCapacity": "30,000",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#EA1A85",
+      "secondary": "#254AA5",
+      "accent": "#F472B6",
+      "gradientFrom": "#DB2777",
+      "gradientTo": "#1E3A8A",
+      "glow": "rgba(234, 26, 133, 0.36)"
+    },
+    "management": {
+      "captain": "Riyan Parag",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Kumar Sangakkara",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 27.05,
+      "auctionSpendCr": 25.70,
+      "remainingPurseCr": 1.35,
+      "playersBoughtCount": 6,
+      "retainedCount": 17,
+      "tradedInCount": 2,
+      "topBuy": "Nahid Rana",
+      "topBuyPriceCr": 15.00,
+      "topBuyPriceDisplay": "₹15.00 Cr"
+    },
+    "history": {
+      "titles": 1,
+      "titleYears": [2008],
+      "runnerUpYears": [2022],
+      "matchesPlayed": 252,
+      "wins": 123,
+      "losses": 122,
+      "winPercentage": 48.8,
+      "summary": "The inaugural IPL champions have assembled a blistering pace battery for 2027 — combining Jofra Archer and traded-in veteran Mohammed Shami with ₹15.00 Cr Bangladesh express sensation Nahid Rana alongside captain Riyan Parag and Yashasvi Jaiswal.",
+      "milestones": [
+        "Inaugural IPL Champions (2008) & 2022 Finalists",
+        "Signed Bangladesh express pacer Nahid Rana for ₹15.00 Cr at the IPL 2027 Auction",
+        "Traded in Mohammed Shami (₹8.00 Cr) & Manimaran Siddharth from LSG",
+        "Boasts elite retained core of Yashasvi Jaiswal, Ravindra Jadeja, Dhruv Jurel, and Riyan Parag"
+      ]
+    },
+    "released2027": [
+      "Shimron Hetmyer",
+      "Sam Curran (Traded to LSG)",
+      "Tushar Deshpande",
+      "Mayank Markande",
+      "Mahipal Lomror",
+      "Kwena Maphaka"
+    ]
+  },
+  {
+    "id": "rcb",
+    "name": "Royal Challengers Bengaluru",
+    "shortName": "RCB",
+    "tagline": "Play Bold — Defending Back-To-Back Champions",
+    "city": "Bengaluru, Karnataka",
+    "homeStadium": "M. Chinnaswamy Stadium",
+    "stadiumCapacity": "40,000",
+    "foundedYear": 2008,
+    "colors": {
+      "primary": "#D4213D",
+      "secondary": "#D4AF37",
+      "accent": "#EF4444",
+      "gradientFrom": "#B91C1C",
+      "gradientTo": "#1C1917",
+      "glow": "rgba(212, 33, 61, 0.38)"
+    },
+    "management": {
+      "captain": "Rajat Patidar",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Andy Flower",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 14.15,
+      "auctionSpendCr": 4.50,
+      "remainingPurseCr": 9.65,
+      "playersBoughtCount": 5,
+      "retainedCount": 20,
+      "tradedInCount": 0,
+      "topBuy": "Tom Curran",
+      "topBuyPriceCr": 2.00,
+      "topBuyPriceDisplay": "₹2.00 Cr"
+    },
+    "history": {
+      "titles": 2,
+      "titleYears": [2025, 2026],
+      "runnerUpYears": [2009, 2011, 2016],
+      "matchesPlayed": 287,
+      "wins": 143,
+      "losses": 137,
+      "winPercentage": 50.5,
+      "summary": "Reigning back-to-back IPL Champions (2025 & 2026), Royal Challengers Bengaluru chase an unprecedented three-peat in 2027 with 20 retained championship heroes — anchored by Virat Kohli, captain Rajat Patidar, Josh Hazlewood, and Phil Salt.",
+      "milestones": [
+        "Defending Back-to-Back IPL Champions (2025 & 2026)",
+        "Retained 20 players including 7 overseas stars ahead of the 2027 Auction",
+        "Home to IPL's all-time leading run-scorer Virat Kohli (9,336 runs through IPL 2026)",
+        "Added Tom Curran (₹2.00 Cr) & Shahrukh Khan (₹1.60 Cr) with surgical precision in Goa"
+      ]
+    },
+    "released2027": [
+      "Jacob Bethell (Injury recovery)"
+    ]
+  },
+  {
+    "id": "srh",
+    "name": "Sunrisers Hyderabad",
+    "shortName": "SRH",
+    "tagline": "Play With Fire — Orange Army",
+    "city": "Hyderabad, Telangana",
+    "homeStadium": "Rajiv Gandhi International Cricket Stadium",
+    "stadiumCapacity": "55,000",
+    "foundedYear": 2013,
+    "colors": {
+      "primary": "#F26522",
+      "secondary": "#1A1A1A",
+      "accent": "#FB923C",
+      "gradientFrom": "#EA580C",
+      "gradientTo": "#7C2D12",
+      "glow": "rgba(242, 101, 34, 0.36)"
+    },
+    "management": {
+      "captain": "Pat Cummins",
+      "captainConfirmed": true,
+      "viceCaptain": "Not confirmed",
+      "headCoach": "Daniel Vettori",
+      "mentor": "Not confirmed",
+      "supportStaff": []
+    },
+    "auction2027": {
+      "preAuctionPurseCr": 40.15,
+      "auctionSpendCr": 29.55,
+      "remainingPurseCr": 10.60,
+      "playersBoughtCount": 7,
+      "retainedCount": 15,
+      "tradedInCount": 3,
+      "topBuy": "Bailapudi Yeswanth",
+      "topBuyPriceCr": 15.25,
+      "topBuyPriceDisplay": "₹15.25 Cr"
+    },
+    "history": {
+      "titles": 1,
+      "titleYears": [2016],
+      "runnerUpYears": [2018, 2024],
+      "matchesPlayed": 211,
+      "wins": 102,
+      "losses": 104,
+      "winPercentage": 48.8,
+      "summary": "Led by Pat Cummins and Daniel Vettori, Sunrisers Hyderabad reloaded aggressively for IPL 2027 — landing uncapped sensation Bailapudi Yeswanth for ₹15.25 Crore alongside Rachin Ravindra, Shimron Hetmyer, Shai Hope, and traded pacers T. Natarajan, Khaleel Ahmed, and Nathan Ellis.",
+      "milestones": [
+        "IPL 2016 Champions and 2018 & 2024 Finalists",
+        "Splashed ₹15.25 Cr on uncapped Indian spinner Bailapudi Yeswanth in Goa",
+        "Completed triple pace-bolstering trades for T. Natarajan, Khaleel Ahmed, and Nathan Ellis",
+        "Retained explosive batting spine of Heinrich Klaasen, Abhishek Sharma, Ishan Kishan, and Nitish Kumar Reddy"
+      ]
+    },
+    "released2027": [
+      "Travis Head",
+      "Gerald Coetzee",
+      "Jaydev Unadkat",
+      "Shivam Mavi",
+      "Kamindu Mendis",
+      "Dilshan Madushanka",
+      "David Payne",
+      "Harshal Patel (Traded to GT)",
+      "Zeeshan Ansari (Traded to DC)",
+      "Jack Edwards (Traded to CSK)",
+      "Liam Livingstone (Traded to CSK)"
+    ]
+  }
+]

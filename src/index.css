@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Barlow Condensed", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-gold-300: #FCE588;
+  --color-gold-400: #F5D061;
+  --color-gold-500: #D4AF37;
+  --color-gold-600: #A8841E;
+  --color-obsidian-950: #07080C;
+  --color-obsidian-900: #0C0F17;
+  --color-obsidian-800: #131824;
+  --color-obsidian-700: #1B2233;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #07080C;
+    color: #F8FAFC;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #07080C;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Stadium floodlight atmospheric radial glow */
+.stadium-glow {
+  background:
+    radial-gradient(60% 45% at 50% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(212, 175, 55, 0.03) 45%, transparent 75%),
+    radial-gradient(40% 35% at 15% 10%, rgba(255, 255, 255, 0.06) 0%, transparent 65%),
+    radial-gradient(40% 35% at 85% 10%, rgba(255, 255, 255, 0.06) 0%, transparent 65%);
+}
+
+/* Premium glass card */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(22, 27, 40, 0.78) 0%, rgba(12, 15, 23, 0.88) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-gold {
+  background: linear-gradient(180deg, rgba(28, 26, 20, 0.82) 0%, rgba(13, 15, 22, 0.92) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(212, 175, 55, 0.28);
+}
+
+/* Gold shimmer text */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #FFF5C2 0%, #F5D061 38%, #D4AF37 70%, #B38A24 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #07080C;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.48);
+}
