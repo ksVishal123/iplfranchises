@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Image as ImageIcon,
+  KeyRound,
   Lock,
   LogOut,
   Plus,
@@ -18,6 +19,8 @@ import {
   Shield,
   Tag,
   Trash2,
+  UserCheck,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -26,40 +29,105 @@ import { getCountryFlag } from '../data/database';
 import type { AcquisitionType, Player, PlayerRole, TeamId } from '../types/ipl';
 import { TeamLogo } from '../components/TeamLogo';
 
-type AdminTab = 'players' | 'teams' | 'controls';
+type AdminTab = 'players' | 'teams' | 'controls' | 'admins';
 
-const ADMIN_PASSCODE = (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'ipl2027admin';
-const AUTH_SESSION_KEY = 'ipl2027_admin_unlocked';
+interface AdminAccount {
+  id: string;
+  username: string;
+  displayName: string;
+  password: string;
+  role: 'Super Admin' | 'Squad Manager';
+  isDefault?: boolean;
+  createdAt: string;
+}
+
+const DEFAULT_PASSCODE =
+  (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'ipl2027admin';
+const ACCOUNTS_STORAGE_KEY = 'ipl2027_admin_accounts_v1';
+const AUTH_SESSION_KEY = 'ipl2027_admin_session_v1';
+
+const DEFAULT_ACCOUNTS: AdminAccount[] = [
+  {
+    id: 'super-admin-1',
+    username: 'admin',
+    displayName: 'Vishal (Super Admin)',
+    password: DEFAULT_PASSCODE,
+    role: 'Super Admin',
+    isDefault: true,
+    createdAt: '2026-12-27',
+  },
+];
+
+function loadAdminAccounts(): AdminAccount[] {
+  try {
+    const raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+    if (!raw) return DEFAULT_ACCOUNTS;
+    const parsed = JSON.parse(raw) as AdminAccount[];
+    if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_ACCOUNTS;
+    return parsed;
+  } catch {
+    return DEFAULT_ACCOUNTS;
+  }
+}
+
+function saveAdminAccounts(accounts: AdminAccount[]) {
+  try {
+    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(accounts));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export const AdminPage: React.FC = () => {
-  const [unlocked, setUnlocked] = useState<boolean>(() => {
+  const [accounts, setAccounts] = useState<AdminAccount[]>(loadAdminAccounts);
+  const [activeAdmin, setActiveAdmin] = useState<AdminAccount | null>(() => {
     try {
-      return sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+      const savedUser = sessionStorage.getItem(AUTH_SESSION_KEY);
+      if (!savedUser) return null;
+      const list = loadAdminAccounts();
+      return list.find((a) => a.username.toLowerCase() === savedUser.toLowerCase()) ?? null;
     } catch {
-      return false;
+      return null;
     }
   });
+
+  const [usernameInput, setUsernameInput] = useState('admin');
   const [passInput, setPassInput] = useState('');
-  const [authError, setAuthError] = useState(false);
+  const [showPass, setShowPass] = useState(false);
+  const [authError, setAuthError] = useState('');
+
+  const handleUpdateAccounts = (next: AdminAccount[]) => {
+    setAccounts(next);
+    saveAdminAccounts(next);
+  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (passInput.trim() === ADMIN_PASSCODE) {
-      setUnlocked(true);
-      setAuthError(false);
+    const u = usernameInput.trim().toLowerCase();
+    const p = passInput.trim();
+
+    const matched = accounts.find(
+      (acc) =>
+        (acc.username.toLowerCase() === u || (acc.isDefault && u === 'vishal')) &&
+        acc.password === p
+    );
+
+    if (matched) {
+      setActiveAdmin(matched);
+      setAuthError('');
       setPassInput('');
       try {
-        sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+        sessionStorage.setItem(AUTH_SESSION_KEY, matched.username);
       } catch {
         // ignore
       }
     } else {
-      setAuthError(true);
+      setAuthError('Invalid Admin ID or password. Access denied.');
     }
   };
 
   const handleLogout = () => {
-    setUnlocked(false);
+    setActiveAdmin(null);
     try {
       sessionStorage.removeItem(AUTH_SESSION_KEY);
     } catch {
@@ -67,7 +135,7 @@ export const AdminPage: React.FC = () => {
     }
   };
 
-  if (!unlocked) {
+  if (!activeAdmin) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#07080C] px-4 pt-20 stadium-glow">
         <motion.form
@@ -80,31 +148,60 @@ export const AdminPage: React.FC = () => {
             <Lock className="h-7 w-7" />
           </div>
           <h1 className="text-center font-display text-4xl font-black uppercase tracking-wide text-white">
-            ADMIN <span className="text-gold-gradient">ACCESS</span>
+            ADMIN <span className="text-gold-gradient">LOGIN</span>
           </h1>
           <p className="mt-1.5 text-center text-xs text-slate-400">
             Private IPL 2027 Control Panel · Authorized administrator only.
           </p>
 
-          <div className="mt-6">
-            <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
-              Admin Password
-            </label>
-            <input
-              type="password"
-              autoFocus
-              value={passInput}
-              onChange={(e) => {
-                setPassInput(e.target.value);
-                if (authError) setAuthError(false);
-              }}
-              placeholder="Enter admin password..."
-              className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
-            />
+          <div className="mt-6 space-y-4">
+            <div>
+              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                Admin ID / Username
+              </label>
+              <input
+                type="text"
+                autoComplete="username"
+                value={usernameInput}
+                onChange={(e) => {
+                  setUsernameInput(e.target.value);
+                  if (authError) setAuthError('');
+                }}
+                placeholder="admin"
+                className="w-full rounded-xl border border-white/15 bg-black/60 px-4 py-3 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                Admin Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  autoFocus
+                  autoComplete="current-password"
+                  value={passInput}
+                  onChange={(e) => {
+                    setPassInput(e.target.value);
+                    if (authError) setAuthError('');
+                  }}
+                  placeholder="Enter admin password..."
+                  className="w-full rounded-xl border border-white/15 bg-black/60 py-3 pl-4 pr-11 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                >
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
             {authError && (
-              <p className="mt-2 text-xs font-semibold text-rose-400">
-                Incorrect password. Access denied.
-              </p>
+              <p className="text-xs font-semibold text-rose-400">{authError}</p>
             )}
           </div>
 
@@ -125,10 +222,22 @@ export const AdminPage: React.FC = () => {
     );
   }
 
-  return <AdminDashboard onLogout={handleLogout} />;
+  return (
+    <AdminDashboard
+      activeAdmin={activeAdmin}
+      accounts={accounts}
+      onUpdateAccounts={handleUpdateAccounts}
+      onLogout={handleLogout}
+    />
+  );
 };
 
-const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
+const AdminDashboard: React.FC<{
+  activeAdmin: AdminAccount;
+  accounts: AdminAccount[];
+  onUpdateAccounts: (next: AdminAccount[]) => void;
+  onLogout: () => void;
+}> = ({ activeAdmin, accounts, onUpdateAccounts, onLogout }) => {
   const {
     state,
     allTeams,
@@ -225,7 +334,7 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         >
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#FCE588]">
-              <Settings className="h-3.5 w-3.5" /> IPL 2027 CONTROL CENTER
+              <Settings className="h-3.5 w-3.5" /> Signed in: {activeAdmin.displayName} (@{activeAdmin.username})
             </span>
             <h1 className="mt-3 font-display text-5xl font-black uppercase tracking-tight text-white sm:text-6xl">
               ADMIN <span className="text-gold-gradient">PANEL</span>
@@ -356,7 +465,8 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               [
                 { id: 'players', label: `Team Players ON / OFF (${visiblePlayers.length}/${allPlayers.length})` },
                 { id: 'teams', label: `Franchises ON / OFF (${visibleTeams.length}/${allTeams.length})` },
-                { id: 'controls', label: 'Bulk Controls & Quick Actions' },
+                { id: 'controls', label: 'Bulk Controls' },
+                { id: 'admins', label: `Admin Accounts (${accounts.length})` },
               ] as { id: AdminTab; label: string }[]
             ).map((t) => (
               <button
@@ -823,6 +933,15 @@ const AdminDashboard: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             </div>
           </div>
         )}
+
+        {/* TAB 4: ADMIN ACCOUNTS & PASSWORD MANAGEMENT */}
+        {tab === 'admins' && (
+          <AdminAccountsPanel
+            activeAdmin={activeAdmin}
+            accounts={accounts}
+            onUpdateAccounts={onUpdateAccounts}
+          />
+        )}
       </div>
 
       {/* EDIT / ADD PLAYER MODAL */}
@@ -1194,6 +1313,262 @@ const TeamStaffModal: React.FC<{
           </button>
         </div>
       </form>
+    </div>
+  );
+};
+
+/* ---------- ADMIN ACCOUNTS & CREDENTIALS MANAGER ---------- */
+const AdminAccountsPanel: React.FC<{
+  activeAdmin: AdminAccount;
+  accounts: AdminAccount[];
+  onUpdateAccounts: (next: AdminAccount[]) => void;
+}> = ({ activeAdmin, accounts, onUpdateAccounts }) => {
+  const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState<'Super Admin' | 'Squad Manager'>('Squad Manager');
+  const [formMsg, setFormMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [editingPassId, setEditingPassId] = useState<string | null>(null);
+  const [updatedPass, setUpdatedPass] = useState('');
+
+  const handleCreateAdmin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const uname = newUsername.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+    if (uname.length < 3) {
+      setFormMsg({ type: 'err', text: 'Admin ID must be at least 3 characters (letters/numbers).' });
+      return;
+    }
+    if (newPassword.trim().length < 4) {
+      setFormMsg({ type: 'err', text: 'Password must be at least 4 characters.' });
+      return;
+    }
+    if (accounts.some((a) => a.username.toLowerCase() === uname)) {
+      setFormMsg({ type: 'err', text: `Admin ID "@${uname}" already exists.` });
+      return;
+    }
+
+    const created: AdminAccount = {
+      id: `admin-${Date.now().toString(36)}`,
+      username: uname,
+      displayName: newDisplayName.trim() || uname.toUpperCase(),
+      password: newPassword.trim(),
+      role: newRole,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    onUpdateAccounts([...accounts, created]);
+    setNewUsername('');
+    setNewDisplayName('');
+    setNewPassword('');
+    setFormMsg({ type: 'ok', text: `Admin "@${created.username}" created successfully.` });
+  };
+
+  const handleSavePassword = (id: string) => {
+    if (updatedPass.trim().length < 4) return;
+    onUpdateAccounts(
+      accounts.map((a) => (a.id === id ? { ...a, password: updatedPass.trim() } : a))
+    );
+    setEditingPassId(null);
+    setUpdatedPass('');
+  };
+
+  const handleDeleteAdmin = (acc: AdminAccount) => {
+    if (acc.isDefault || accounts.length <= 1) return;
+    if (window.confirm(`Remove admin account "@${acc.username}"?`)) {
+      onUpdateAccounts(accounts.filter((a) => a.id !== acc.id));
+    }
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* CREATE NEW ADMIN FORM */}
+      <form onSubmit={handleCreateAdmin} className="glass-panel rounded-3xl p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#F5D061]">
+            <UserPlus className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="font-display text-2xl font-black uppercase text-white">
+              Create New Admin
+            </h2>
+            <p className="text-xs text-slate-400">
+              Add an extra Admin ID &amp; password for private `/admin` access.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <label>
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Admin ID (Username)
+            </span>
+            <input
+              required
+              value={newUsername}
+              onChange={(e) => {
+                setNewUsername(e.target.value);
+                setFormMsg(null);
+              }}
+              placeholder="e.g. vishal_admin"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+            />
+          </label>
+
+          <label>
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Display Name
+            </span>
+            <input
+              value={newDisplayName}
+              onChange={(e) => setNewDisplayName(e.target.value)}
+              placeholder="e.g. Vishal"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+            />
+          </label>
+
+          <label>
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Password
+            </span>
+            <input
+              required
+              type="text"
+              value={newPassword}
+              onChange={(e) => {
+                setNewPassword(e.target.value);
+                setFormMsg(null);
+              }}
+              placeholder="Min 4 characters"
+              className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37] focus:outline-none"
+            />
+          </label>
+
+          <label>
+            <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Role
+            </span>
+            <select
+              value={newRole}
+              onChange={(e) => setNewRole(e.target.value as 'Super Admin' | 'Squad Manager')}
+              className="w-full rounded-xl border border-white/15 bg-[#0A0E17] px-3 py-2.5 text-sm text-white focus:border-[#D4AF37] focus:outline-none"
+            >
+              <option value="Super Admin">Super Admin</option>
+              <option value="Squad Manager">Squad Manager</option>
+            </select>
+          </label>
+        </div>
+
+        {formMsg && (
+          <p
+            className={`text-xs font-semibold ${
+              formMsg.type === 'ok' ? 'text-emerald-300' : 'text-rose-400'
+            }`}
+          >
+            {formMsg.text}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FCE588] to-[#D4AF37] py-3 text-xs font-black uppercase tracking-[0.16em] text-black shadow-lg hover:brightness-110"
+        >
+          <UserPlus className="h-4 w-4" /> Create Admin Account
+        </button>
+      </form>
+
+      {/* ACTIVE ADMIN LIST */}
+      <div className="glass-panel rounded-3xl p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+            <UserCheck className="h-5 w-5" />
+          </div>
+          <div>
+            <h2 className="font-display text-2xl font-black uppercase text-white">
+              Authorized Admins ({accounts.length})
+            </h2>
+            <p className="text-xs text-slate-400">
+              Private panel URL: <code className="text-[#F5D061]">/admin</code> · Shortcut:{' '}
+              <code className="text-[#F5D061]">Ctrl + Shift + A</code>
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {accounts.map((acc) => {
+            const isCurrent = acc.id === activeAdmin.id;
+            const isEditingPass = editingPassId === acc.id;
+            return (
+              <div
+                key={acc.id}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-white">{acc.displayName}</p>
+                      <span className="rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#FCE588]">
+                        {acc.role}
+                      </span>
+                      {isCurrent && (
+                        <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 font-mono-num text-xs text-slate-400">
+                      ID: <span className="text-slate-200">{acc.username}</span>
+                      {acc.isDefault ? ' (or vishal)' : ''} · Created {acc.createdAt}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingPassId(isEditingPass ? null : acc.id);
+                        setUpdatedPass('');
+                      }}
+                      className="rounded-lg border border-white/12 bg-white/[0.04] p-1.5 text-slate-300 hover:border-[#D4AF37]/50 hover:text-[#F5D061]"
+                      title="Change password"
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                    </button>
+                    {!acc.isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteAdmin(acc)}
+                        className="rounded-lg border border-rose-400/30 bg-rose-500/15 p-1.5 text-rose-300 hover:bg-rose-500/30"
+                        title="Remove admin"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {isEditingPass && (
+                  <div className="mt-3 flex gap-2 border-t border-white/10 pt-3">
+                    <input
+                      type="text"
+                      value={updatedPass}
+                      onChange={(e) => setUpdatedPass(e.target.value)}
+                      placeholder="New password (min 4 chars)..."
+                      className="flex-1 rounded-lg border border-white/15 bg-black/60 px-3 py-1.5 text-xs text-white focus:border-[#D4AF37] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSavePassword(acc.id)}
+                      className="rounded-lg bg-[#D4AF37] px-3 py-1.5 text-xs font-black uppercase text-black"
+                    >
+                      Save
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 };
