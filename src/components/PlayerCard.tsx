@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowUpRight, Plane } from 'lucide-react';
 import type { Player } from '../types/ipl';
 import { TEAM_MAP } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { PlayerAvatar } from './PlayerAvatar';
 
 interface PlayerCardProps {
@@ -18,6 +19,7 @@ const ACQ_STYLES: Record<Player['acquisitionType'], string> = {
 };
 
 export const PlayerCard: React.FC<PlayerCardProps> = ({ player, showTeamBadge = true }) => {
+  const { state } = useAdmin();
   const team = TEAM_MAP[player.teamId];
 
   return (
@@ -78,7 +80,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, showTeamBadge = 
                 2027 Contract
               </span>
               <span className="font-mono-num text-sm font-bold text-[#F5D061]">
-                {player.priceDisplay}
+                {state.showPrices ? player.priceDisplay : 'Hidden'}
               </span>
             </div>
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-300 transition-all group-hover:border-[#D4AF37]/50 group-hover:bg-[#D4AF37] group-hover:text-black">

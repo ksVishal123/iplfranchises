@@ -12,26 +12,26 @@ import {
   Wallet,
 } from 'lucide-react';
 import {
-  ALL_PLAYERS,
   AUCTION_OVERVIEW,
-  TEAMS,
   TEAM_MAP,
   TRADES_2027,
   getCountryFlag,
 } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import type { TeamId } from '../types/ipl';
 import { TeamLogo } from '../components/TeamLogo';
 
 type AuctionTab = 'buys' | 'retained' | 'trades' | 'released' | 'purses';
 
 export const AuctionPage: React.FC = () => {
+  const { visiblePlayers, visibleTeams } = useAdmin();
   const [activeTab, setActiveTab] = useState<AuctionTab>('buys');
   const [teamFilter, setTeamFilter] = useState<'all' | TeamId>('all');
   const [search, setSearch] = useState('');
 
   const auctionBuys = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ALL_PLAYERS.filter((p) => {
+    return visiblePlayers.filter((p) => {
       if (p.acquisitionType !== 'Auction Bought') return false;
       if (teamFilter !== 'all' && p.teamId !== teamFilter) return false;
       if (q && !`${p.name} ${p.country} ${TEAM_MAP[p.teamId].name} ${p.role}`.toLowerCase().includes(q)) {
@@ -39,11 +39,11 @@ export const AuctionPage: React.FC = () => {
       }
       return true;
     }).sort((a, b) => (b.priceCr ?? 0) - (a.priceCr ?? 0));
-  }, [teamFilter, search]);
+  }, [teamFilter, search, visiblePlayers]);
 
   const retainedPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return ALL_PLAYERS.filter((p) => {
+    return visiblePlayers.filter((p) => {
       if (p.acquisitionType !== 'Retained') return false;
       if (teamFilter !== 'all' && p.teamId !== teamFilter) return false;
       if (q && !`${p.name} ${p.country} ${TEAM_MAP[p.teamId].name} ${p.role}`.toLowerCase().includes(q)) {
@@ -51,7 +51,7 @@ export const AuctionPage: React.FC = () => {
       }
       return true;
     }).sort((a, b) => (b.priceCr ?? 0) - (a.priceCr ?? 0));
-  }, [teamFilter, search]);
+  }, [teamFilter, search, visiblePlayers]);
 
   const filteredTrades = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -68,19 +68,19 @@ export const AuctionPage: React.FC = () => {
 
   const filteredReleasedTeams = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return TEAMS.filter((t) => teamFilter === 'all' || t.id === teamFilter).map((t) => ({
+    return visibleTeams.filter((t) => teamFilter === 'all' || t.id === teamFilter).map((t) => ({
       team: t,
       released: t.released2027.filter((name) => !q || name.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)),
     }));
-  }, [teamFilter, search]);
+  }, [teamFilter, search, visibleTeams]);
 
   const topSixBuys = useMemo(
     () =>
-      [...ALL_PLAYERS]
+      [...visiblePlayers]
         .filter((p) => p.acquisitionType === 'Auction Bought')
         .sort((a, b) => (b.priceCr ?? 0) - (a.priceCr ?? 0))
         .slice(0, 6),
-    []
+    [visiblePlayers]
   );
 
   return (
@@ -261,8 +261,8 @@ export const AuctionPage: React.FC = () => {
                 className="rounded-xl border border-white/12 bg-[#0E121D] px-3.5 py-2.5 text-xs font-bold text-white focus:border-[#D4AF37] focus:outline-none"
                 aria-label="Filter auction data by team"
               >
-                <option value="all">All 10 Franchises</option>
-                {TEAMS.map((t) => (
+                <option value="all">All Active Franchises ({visibleTeams.length})</option>
+                {visibleTeams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.shortName} — {t.name}
                   </option>
@@ -413,7 +413,7 @@ export const AuctionPage: React.FC = () => {
             </div>
 
             <div className="space-y-4">
-              {[...TEAMS]
+              {[...visibleTeams]
                 .sort((a, b) => b.auction2027.auctionSpendCr - a.auction2027.auctionSpendCr)
                 .map((t) => {
                   const pct = Math.min((t.auction2027.auctionSpendCr / 40) * 100, 100);

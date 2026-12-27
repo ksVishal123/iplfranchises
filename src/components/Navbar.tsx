@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, Search, Trophy, X, ArrowRight } from 'lucide-react';
-import { ALL_PLAYERS, TEAMS, TEAM_MAP, getCountryFlag } from '../data/database';
+import { TEAM_MAP, getCountryFlag } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { TeamLogo } from './TeamLogo';
 
 const NAV_ITEMS = [
@@ -22,6 +23,7 @@ export const Navbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { visibleTeams, visiblePlayers } = useAdmin();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -39,6 +41,10 @@ export const Navbar: React.FC = () => {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
       }
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        navigate('/admin');
+      }
       if (e.key === 'Escape') setSearchOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -47,15 +53,15 @@ export const Navbar: React.FC = () => {
 
   const searchResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return { teams: TEAMS.slice(0, 4), players: ALL_PLAYERS.slice(0, 6) };
-    const matchedTeams = TEAMS.filter(
+    if (!q) return { teams: visibleTeams.slice(0, 4), players: visiblePlayers.slice(0, 6) };
+    const matchedTeams = visibleTeams.filter(
       (t) =>
         t.name.toLowerCase().includes(q) ||
         t.shortName.toLowerCase().includes(q) ||
         t.city.toLowerCase().includes(q) ||
         t.homeStadium.toLowerCase().includes(q)
     );
-    const matchedPlayers = ALL_PLAYERS.filter(
+    const matchedPlayers = visiblePlayers.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.country.toLowerCase().includes(q) ||
@@ -63,7 +69,7 @@ export const Navbar: React.FC = () => {
         TEAM_MAP[p.teamId].shortName.toLowerCase().includes(q)
     ).slice(0, 8);
     return { teams: matchedTeams, players: matchedPlayers };
-  }, [query]);
+  }, [query, visibleTeams, visiblePlayers]);
 
   return (
     <>

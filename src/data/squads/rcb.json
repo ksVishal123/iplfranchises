@@ -208,7 +208,7 @@
     "acquisitionType": "Retained",
     "priceCr": 2.0,
     "priceDisplay": "₹2.00 Cr",
-    "photoUrl": "/players/rcb/jacob-duffy.jpg"
+    "photoUrl": "/players/rcb/jacob-duffy.png"
   },
   {
     "id": "devdutt-padikkal",
@@ -283,7 +283,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.75,
     "priceDisplay": "₹75 Lakh",
-    "photoUrl": "/players/rcb/jordan-cox.jpg"
+    "photoUrl": "/players/rcb/jordan-cox.png"
   },
   {
     "id": "vicky-ostwal",
@@ -328,7 +328,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/rcb/kanishk-chouhan.jpg"
+    "photoUrl": "/players/rcb/kanishk-chouhan.png"
   },
   {
     "id": "manvanth-kumar",

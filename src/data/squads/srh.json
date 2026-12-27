@@ -12,7 +12,7 @@
     "acquisitionType": "Retained",
     "priceCr": 23.0,
     "priceDisplay": "₹23.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/heinrich-klaasen.png"
   },
   {
     "id": "pat-cummins",
@@ -28,7 +28,7 @@
     "priceCr": 18.0,
     "priceDisplay": "₹18.00 Cr",
     "isCaptain": true,
-    "photoUrl": null
+    "photoUrl": "/players/srh/pat-cummins.png"
   },
   {
     "id": "bailapudi-yeswanth",
@@ -58,7 +58,7 @@
     "acquisitionType": "Retained",
     "priceCr": 14.0,
     "priceDisplay": "₹14.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/abhishek-sharma.png"
   },
   {
     "id": "ishan-kishan",
@@ -73,7 +73,7 @@
     "acquisitionType": "Retained",
     "priceCr": 11.25,
     "priceDisplay": "₹11.25 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/ishan-kishan.png"
   },
   {
     "id": "nitish-kumar-reddy",
@@ -88,7 +88,7 @@
     "acquisitionType": "Retained",
     "priceCr": 6.0,
     "priceDisplay": "₹6.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/nitish-kumar-reddy.png"
   },
   {
     "id": "t-natarajan",
@@ -181,7 +181,7 @@
     "tradedFrom": "CSK",
     "priceCr": 2.0,
     "priceDisplay": "₹2.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/nathan-ellis.png"
   },
   {
     "id": "shimron-hetmyer",
@@ -196,7 +196,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 2.0,
     "priceDisplay": "₹2.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/shimron-hetmyer.png"
   },
   {
     "id": "rachin-ravindra",
@@ -211,7 +211,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 2.0,
     "priceDisplay": "₹2.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/rachin-ravindra.png"
   },
   {
     "id": "salil-arora",
@@ -226,7 +226,7 @@
     "acquisitionType": "Retained",
     "priceCr": 1.5,
     "priceDisplay": "₹1.50 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/salil-arora.png"
   },
   {
     "id": "eshan-malinga",
@@ -241,7 +241,7 @@
     "acquisitionType": "Retained",
     "priceCr": 1.2,
     "priceDisplay": "₹1.20 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/eshan-malinga.png"
   },
   {
     "id": "brydon-carse",
@@ -256,7 +256,7 @@
     "acquisitionType": "Retained",
     "priceCr": 1.0,
     "priceDisplay": "₹1.00 Cr",
-    "photoUrl": null
+    "photoUrl": "/players/srh/brydon-carse.png"
   },
   {
     "id": "aniket-verma",
@@ -271,7 +271,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/aniket-verma.png"
   },
   {
     "id": "harsh-dubey",
@@ -286,7 +286,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/harsh-dubey.png"
   },
   {
     "id": "krains-fuletra",
@@ -301,7 +301,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/krains-fuletra.png"
   },
   {
     "id": "praful-hinge",
@@ -316,7 +316,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/praful-hinge.png"
   },
   {
     "id": "sakib-hussain",
@@ -331,7 +331,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/sakib-hussain.png"
   },
   {
     "id": "shivang-kumar",
@@ -346,7 +346,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/shivang-kumar.png"
   },
   {
     "id": "r-smaran",
@@ -361,7 +361,7 @@
     "acquisitionType": "Retained",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": null
+    "photoUrl": "/players/srh/r-smaran.png"
   },
   {
     "id": "abhilash-shetty",

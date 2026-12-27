@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, MapPin, Shield, Trophy, Users } from 'lucide-react';
 import type { Team } from '../types/ipl';
-import { getTeamSquadBreakdown } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { TeamLogo } from './TeamLogo';
 
 interface TeamCardProps {
@@ -12,7 +12,8 @@ interface TeamCardProps {
 }
 
 export const TeamCard: React.FC<TeamCardProps> = ({ team, index = 0 }) => {
-  const breakdown = getTeamSquadBreakdown(team.id);
+  const { getTeamBreakdown } = useAdmin();
+  const breakdown = getTeamBreakdown(team.id);
 
   return (
     <motion.div

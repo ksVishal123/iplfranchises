@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Shield, Sparkles } from 'lucide-react';
 import type { Player, Team } from '../types/ipl';
 import { getCountryFlag } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 
 interface PlayerAvatarProps {
   player: Player;
@@ -16,9 +17,10 @@ function getInitials(name: string): string {
 }
 
 export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({ player, team, size = 'md' }) => {
+  const { state } = useAdmin();
   const [imgFailed, setImgFailed] = useState(false);
   const initials = getInitials(player.name);
-  const hasPhoto = Boolean(player.photoUrl) && !imgFailed;
+  const hasPhoto = state.showPlayerPhotos && Boolean(player.photoUrl) && !imgFailed;
   const isFramedCrop = hasPhoto && /\.(jpe?g)$/i.test(player.photoUrl!);
 
   const heightClass =

@@ -11,39 +11,47 @@ import {
   Sparkles,
   Tag,
 } from 'lucide-react';
-import {
-  TEAM_MAP,
-  getCountryFlag,
-  getPlayerById,
-  getPlayersByTeam,
-} from '../data/database';
+import { getCountryFlag } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { PlayerAvatar } from '../components/PlayerAvatar';
 import { TeamLogo } from '../components/TeamLogo';
 import { PlayerCard } from '../components/PlayerCard';
 
 export const PlayerDetailPage: React.FC = () => {
   const { playerId } = useParams<{ playerId: string }>();
-  const player = getPlayerById(playerId);
+  const {
+    state,
+    getPlayer,
+    getTeam,
+    isPlayerEnabled,
+    isTeamEnabled,
+    getVisiblePlayersForTeam,
+  } = useAdmin();
+  const player = getPlayer(playerId);
 
-  if (!player) {
+  if (!player || !state.showTeamPlayers || !isPlayerEnabled(player.id) || !isTeamEnabled(player.teamId)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#07080C] px-4 pt-24 text-center">
-        <h1 className="font-display text-5xl font-black uppercase text-white">Player Not Found</h1>
+        <h1 className="font-display text-5xl font-black uppercase text-white">
+          Player Unavailable
+        </h1>
         <p className="mt-2 text-slate-400">
-          This player is not listed in the verified IPL 2027 10-franchise squads.
+          This player profile is currently unavailable.
         </p>
-        <Link
-          to="/players"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-widest text-black"
-        >
-          <ArrowLeft className="h-4 w-4" /> Browse All 2027 Players
-        </Link>
+        <div className="mt-6 flex gap-3">
+          <Link
+            to="/players"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-widest text-black"
+          >
+            <ArrowLeft className="h-4 w-4" /> Browse Players
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const team = TEAM_MAP[player.teamId];
-  const teammates = getPlayersByTeam(player.teamId)
+  const team = getTeam(player.teamId)!;
+  const teammates = getVisiblePlayersForTeam(player.teamId)
     .filter((p) => p.id !== player.id)
     .slice(0, 4);
 
@@ -156,7 +164,7 @@ export const PlayerDetailPage: React.FC = () => {
                     IPL 2027 Contract / Acquisition Price
                   </span>
                   <span className="mt-1 block font-mono-num text-3xl font-black text-[#F5D061]">
-                    {player.priceDisplay}
+                    {state.showPrices ? player.priceDisplay : 'Hidden'}
                   </span>
                   <span className="mt-1 block text-xs text-slate-300">
                     Status: {player.acquisitionType}

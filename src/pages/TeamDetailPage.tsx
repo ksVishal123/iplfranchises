@@ -15,42 +15,55 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import {
-  TEAMS,
-  getPlayersByTeam,
-  getTeamById,
-  getTeamSquadBreakdown,
-} from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import type { AcquisitionType, PlayerRole } from '../types/ipl';
 import { TeamLogo } from '../components/TeamLogo';
 import { PlayerCard } from '../components/PlayerCard';
+import { PlayingXIBuilder } from '../components/PlayingXIBuilder';
 
 export const TeamDetailPage: React.FC = () => {
   const { teamId } = useParams<{ teamId: string }>();
-  const team = getTeamById(teamId);
+  const {
+    state,
+    visibleTeams,
+    isTeamEnabled,
+    getTeam,
+    getVisiblePlayersForTeam,
+    getTeamBreakdown,
+    getTeamPlayingXI,
+  } = useAdmin();
+  const team = getTeam(teamId);
 
+  const [squadView, setSquadView] = useState<'full' | 'xi'>('full');
   const [roleFilter, setRoleFilter] = useState<'All' | PlayerRole>('All');
   const [acqFilter, setAcqFilter] = useState<'All' | AcquisitionType>('All');
   const [originFilter, setOriginFilter] = useState<'All' | 'Indian' | 'Overseas'>('All');
   const [search, setSearch] = useState('');
 
-  if (!team) {
+  if (!team || !isTeamEnabled(team.id)) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#07080C] px-4 pt-24 text-center">
-        <h1 className="font-display text-5xl font-black uppercase text-white">Franchise Not Found</h1>
-        <p className="mt-2 text-slate-400">The requested IPL 2027 team does not exist.</p>
-        <Link
-          to="/teams"
-          className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-widest text-black"
-        >
-          <ArrowLeft className="h-4 w-4" /> Back to All 10 Teams
-        </Link>
+        <h1 className="font-display text-5xl font-black uppercase text-white">
+          Franchise Unavailable
+        </h1>
+        <p className="mt-2 text-slate-400">
+          This IPL 2027 franchise page is currently unavailable.
+        </p>
+        <div className="mt-6 flex gap-3">
+          <Link
+            to="/teams"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-widest text-black"
+          >
+            <ArrowLeft className="h-4 w-4" /> Back to Teams
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const squad = getPlayersByTeam(team.id);
-  const breakdown = getTeamSquadBreakdown(team.id);
+  const squad = getVisiblePlayersForTeam(team.id);
+  const breakdown = getTeamBreakdown(team.id);
+  const xiCount = getTeamPlayingXI(team.id).xi.length;
 
   const filteredSquad = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -82,7 +95,7 @@ export const TeamDetailPage: React.FC = () => {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> All Teams
           </Link>
-          {TEAMS.map((t) => (
+          {visibleTeams.map((t) => (
             <Link
               key={t.id}
               to={`/teams/${t.id}`}
@@ -255,9 +268,9 @@ export const TeamDetailPage: React.FC = () => {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* SECTION B: COMPLETE 2027 TEAM SQUAD */}
+        {/* SECTION B: COMPLETE 2027 TEAM SQUAD + PLAYING XI BUILDER */}
         <section className="py-14">
-          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
             <div>
               <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.22em] text-[#F5D061]">
                 <Users className="h-4 w-4" /> VERIFIED POST-AUCTION ROSTER
@@ -268,17 +281,70 @@ export const TeamDetailPage: React.FC = () => {
               </h2>
             </div>
 
-            <div className="relative w-full max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Search ${team.shortName} players...`}
-                className="w-full rounded-xl border border-white/12 bg-[#0E121D] py-2.5 pl-9 pr-4 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37]/60 focus:outline-none"
-              />
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Full Squad vs Set Playing XI Switcher */}
+              <div className="inline-flex rounded-xl border border-white/12 bg-[#0C101A] p-1">
+                <button
+                  type="button"
+                  onClick={() => setSquadView('full')}
+                  className={`rounded-lg px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
+                    squadView === 'full'
+                      ? 'bg-white/12 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Full Squad ({breakdown.total})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSquadView('xi')}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold uppercase tracking-wider transition-all ${
+                    squadView === 'xi'
+                      ? 'bg-gradient-to-r from-[#FCE588] to-[#D4AF37] text-black shadow-md'
+                      : 'text-[#F5D061] hover:bg-[#D4AF37]/15'
+                  }`}
+                >
+                  <span>Set My 11</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 font-mono-num text-[10px] font-black ${
+                      squadView === 'xi' ? 'bg-black/20 text-black' : 'bg-[#D4AF37]/20 text-[#FCE588]'
+                    }`}
+                  >
+                    {xiCount}/11
+                  </span>
+                </button>
+              </div>
+
+              {squadView === 'full' && (
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={`Search ${team.shortName} players...`}
+                    className="w-full rounded-xl border border-white/12 bg-[#0E121D] py-2.5 pl-9 pr-4 text-sm text-white placeholder-slate-500 focus:border-[#D4AF37]/60 focus:outline-none"
+                  />
+                </div>
+              )}
             </div>
           </div>
+
+          {squadView === 'xi' ? (
+            !state.showTeamPlayers || squad.length === 0 ? (
+              <div className="glass-panel rounded-2xl p-10 text-center">
+                <p className="font-display text-2xl font-bold uppercase text-white">
+                  {team.shortName} Squad Currently Unavailable
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Player lineup details for {team.name} will be updated shortly.
+                </p>
+              </div>
+            ) : (
+              <PlayingXIBuilder team={team} squad={squad} />
+            )
+          ) : (
+            <>
 
           {/* Squad Filters */}
           <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-white/8 bg-[#0C101A] p-4">
@@ -342,7 +408,16 @@ export const TeamDetailPage: React.FC = () => {
           </div>
 
           {/* Squad Grid */}
-          {filteredSquad.length === 0 ? (
+          {!state.showTeamPlayers || squad.length === 0 ? (
+            <div className="glass-panel rounded-2xl p-10 text-center">
+              <p className="font-display text-2xl font-bold uppercase text-white">
+                {team.shortName} Squad Currently Unavailable
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Squad roster details for {team.name} will be available shortly.
+              </p>
+            </div>
+          ) : filteredSquad.length === 0 ? (
             <div className="glass-panel rounded-2xl p-10 text-center text-sm text-slate-400">
               No {team.shortName} 2027 squad players match the selected filters.
             </div>
@@ -352,6 +427,8 @@ export const TeamDetailPage: React.FC = () => {
                 <PlayerCard key={player.id} player={player} showTeamBadge={false} />
               ))}
             </div>
+          )}
+            </>
           )}
         </section>
 
@@ -498,14 +575,14 @@ export const TeamDetailPage: React.FC = () => {
                       <div className="mb-1 flex items-center justify-between text-xs">
                         <span className="font-semibold text-slate-300">{row.label}</span>
                         <span className="font-mono-num font-bold text-white">
-                          {row.count} ({Math.round((row.count / breakdown.total) * 100)}%)
+                          {row.count} ({breakdown.total ? Math.round((row.count / breakdown.total) * 100) : 0}%)
                         </span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-white/8">
                         <div
                           className="h-full rounded-full transition-all duration-700"
                           style={{
-                            width: `${(row.count / breakdown.total) * 100}%`,
+                            width: `${breakdown.total ? (row.count / breakdown.total) * 100 : 0}%`,
                             backgroundColor: row.color,
                           }}
                         />

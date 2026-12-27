@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Filter, Plane, RotateCcw, Search, Users } from 'lucide-react';
-import { ALL_PLAYERS, TEAMS, TEAM_MAP } from '../data/database';
+import { TEAM_MAP } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import type { AcquisitionType, PlayerRole, TeamId } from '../types/ipl';
 import { PlayerCard } from '../components/PlayerCard';
 
 type SortOption = 'price-desc' | 'price-asc' | 'name-asc' | 'team';
 
 export const PlayersPage: React.FC = () => {
+  const { visiblePlayers, visibleTeams, state } = useAdmin();
   const [search, setSearch] = useState('');
   const [selectedTeam, setSelectedTeam] = useState<'all' | TeamId>('all');
   const [selectedOrigin, setSelectedOrigin] = useState<'all' | 'indian' | 'overseas'>('all');
@@ -19,7 +22,7 @@ export const PlayersPage: React.FC = () => {
   const filteredPlayers = useMemo(() => {
     const q = search.trim().toLowerCase();
 
-    const list = ALL_PLAYERS.filter((p) => {
+    const list = visiblePlayers.filter((p) => {
       if (selectedTeam !== 'all' && p.teamId !== selectedTeam) return false;
       if (selectedOrigin === 'indian' && p.isOverseas) return false;
       if (selectedOrigin === 'overseas' && !p.isOverseas) return false;
@@ -39,19 +42,19 @@ export const PlayersPage: React.FC = () => {
       if (sortBy === 'team') return a.teamId.localeCompare(b.teamId) || a.name.localeCompare(b.name);
       return a.name.localeCompare(b.name);
     });
-  }, [search, selectedTeam, selectedOrigin, selectedRole, selectedAcq, sortBy]);
+  }, [search, selectedTeam, selectedOrigin, selectedRole, selectedAcq, sortBy, visiblePlayers]);
 
   const counts = useMemo(() => {
     return {
-      total: ALL_PLAYERS.length,
-      indian: ALL_PLAYERS.filter((p) => !p.isOverseas).length,
-      overseas: ALL_PLAYERS.filter((p) => p.isOverseas).length,
-      batters: ALL_PLAYERS.filter((p) => p.role === 'Batter').length,
-      bowlers: ALL_PLAYERS.filter((p) => p.role === 'Bowler').length,
-      allRounders: ALL_PLAYERS.filter((p) => p.role === 'All-rounder').length,
-      wicketkeepers: ALL_PLAYERS.filter((p) => p.role === 'Wicketkeeper').length,
+      total: visiblePlayers.length,
+      indian: visiblePlayers.filter((p) => !p.isOverseas).length,
+      overseas: visiblePlayers.filter((p) => p.isOverseas).length,
+      batters: visiblePlayers.filter((p) => p.role === 'Batter').length,
+      bowlers: visiblePlayers.filter((p) => p.role === 'Bowler').length,
+      allRounders: visiblePlayers.filter((p) => p.role === 'All-rounder').length,
+      wicketkeepers: visiblePlayers.filter((p) => p.role === 'Wicketkeeper').length,
     };
-  }, []);
+  }, [visiblePlayers]);
 
   const hasActiveFilters =
     search !== '' ||
@@ -142,8 +145,8 @@ export const PlayersPage: React.FC = () => {
                 className="w-full rounded-xl border border-white/15 bg-[#0B0F1A] px-3.5 py-3 text-sm font-semibold text-white focus:border-[#D4AF37] focus:outline-none"
                 aria-label="Filter by IPL 2027 Team"
               >
-                <option value="all">All 10 Franchises</option>
-                {TEAMS.map((t) => (
+                <option value="all">All Active Franchises ({visibleTeams.length})</option>
+                {visibleTeams.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.shortName} — {t.name}
                   </option>
@@ -271,7 +274,22 @@ export const PlayersPage: React.FC = () => {
         </div>
 
         {/* Players Grid */}
-        {filteredPlayers.length === 0 ? (
+        {!state.showTeamPlayers || visiblePlayers.length === 0 ? (
+          <div className="glass-panel rounded-3xl p-14 text-center">
+            <p className="font-display text-3xl font-bold uppercase text-white">
+              Player Roster Currently Unavailable
+            </p>
+            <p className="mt-2 text-sm text-slate-400">
+              Please check back shortly for the updated IPL 2027 player list.
+            </p>
+            <Link
+              to="/teams"
+              className="mt-5 inline-block rounded-xl bg-[#D4AF37] px-6 py-3 text-xs font-black uppercase tracking-widest text-black"
+            >
+              Explore Franchises
+            </Link>
+          </div>
+        ) : filteredPlayers.length === 0 ? (
           <div className="glass-panel rounded-3xl p-14 text-center">
             <p className="font-display text-2xl font-bold uppercase text-white">
               No Matching IPL 2027 Players

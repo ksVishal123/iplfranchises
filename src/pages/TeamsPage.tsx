@@ -2,18 +2,19 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Scale, Search, Trophy, Users } from 'lucide-react';
-import { ALL_PLAYERS, TEAMS } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { TeamCard } from '../components/TeamCard';
 
 type TeamSort = 'alpha' | 'titles' | 'spend' | 'winPct';
 
 export const TeamsPage: React.FC = () => {
+  const { visibleTeams, visiblePlayers } = useAdmin();
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<TeamSort>('alpha');
 
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = TEAMS.filter(
+    const list = visibleTeams.filter(
       (t) =>
         !q ||
         t.name.toLowerCase().includes(q) ||
@@ -28,7 +29,7 @@ export const TeamsPage: React.FC = () => {
       if (sortBy === 'winPct') return b.history.winPercentage - a.history.winPercentage;
       return a.name.localeCompare(b.name);
     });
-  }, [search, sortBy]);
+  }, [search, sortBy, visibleTeams]);
 
   return (
     <div className="min-h-screen bg-[#07080C] pt-24 pb-20 stadium-glow">
@@ -47,7 +48,7 @@ export const TeamsPage: React.FC = () => {
               ALL 10 <span className="text-gold-gradient">IPL 2027 TEAMS</span>
             </h1>
             <p className="mt-3 max-w-2xl text-sm text-slate-400 sm:text-base">
-              Complete 2027 franchise directory covering all {ALL_PLAYERS.length} verified squad
+              Complete 2027 franchise directory covering {visiblePlayers.length} active squad
               members, stadiums, verified captains &amp; coaches, and post-Goa auction analytics.
             </p>
           </div>
@@ -63,7 +64,7 @@ export const TeamsPage: React.FC = () => {
               to="/players"
               className="inline-flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.04] px-5 py-3 text-xs font-extrabold uppercase tracking-[0.16em] text-white hover:border-[#D4AF37]/50"
             >
-              <Users className="h-4 w-4 text-[#F5D061]" /> All {ALL_PLAYERS.length} Players
+              <Users className="h-4 w-4 text-[#F5D061]" /> All {visiblePlayers.length} Players
             </Link>
           </div>
         </motion.div>

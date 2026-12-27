@@ -12,12 +12,15 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { ALL_PLAYERS, AUCTION_OVERVIEW, TEAMS, TEAM_MAP, TRADES_2027 } from '../data/database';
+import { AUCTION_OVERVIEW, TEAM_MAP, TRADES_2027 } from '../data/database';
+import { useAdmin } from '../context/AdminContext';
 import { TeamCard } from '../components/TeamCard';
 import { PlayerCard } from '../components/PlayerCard';
 
 export const HomePage: React.FC = () => {
-  const topAuctionBuys = [...ALL_PLAYERS]
+  const { visibleTeams, visiblePlayers } = useAdmin();
+
+  const topAuctionBuys = [...visiblePlayers]
     .filter((p) => p.acquisitionType === 'Auction Bought' && p.priceCr !== null)
     .sort((a, b) => (b.priceCr ?? 0) - (a.priceCr ?? 0))
     .slice(0, 4);
@@ -83,7 +86,7 @@ export const HomePage: React.FC = () => {
                 transition={{ duration: 0.6, delay: 0.25 }}
                 className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base"
               >
-                Explore every verified 2027 franchise squad, all {ALL_PLAYERS.length} active players,
+                Explore every verified 2027 franchise squad, all {visiblePlayers.length} active players,
                 Goa mini-auction record buys, blockbuster player trades, and 19 seasons of IPL
                 championship heritage.
               </motion.p>
@@ -180,8 +183,8 @@ export const HomePage: React.FC = () => {
             className="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-4"
           >
             {[
-              { label: 'Active Franchises', value: '10', sub: 'Complete 2027 Rosters' },
-              { label: 'Verified 2027 Players', value: `${ALL_PLAYERS.length}`, sub: 'Zero Placeholder Entries' },
+              { label: 'Active Franchises', value: `${visibleTeams.length}`, sub: 'Complete 2027 Rosters' },
+              { label: 'Active 2027 Players', value: `${visiblePlayers.length}`, sub: 'Verified 2027 Squads' },
               { label: 'Goa Auction Spend', value: `₹${AUCTION_OVERVIEW.totalAuctionSpendCr} Cr`, sub: '68 Players Acquired' },
               { label: 'Pre-Auction Retentions', value: `${AUCTION_OVERVIEW.totalRetained}`, sub: `₹${AUCTION_OVERVIEW.totalRetentionSpendCr} Cr Total` },
             ].map((stat) => (
@@ -236,7 +239,7 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {TEAMS.map((team, idx) => (
+            {visibleTeams.map((team, idx) => (
               <TeamCard key={team.id} team={team} index={idx} />
             ))}
           </div>
@@ -256,7 +259,7 @@ export const HomePage: React.FC = () => {
               </h2>
               <p className="mt-2 max-w-2xl text-sm text-slate-400">
                 Headline record-breakers from the ITC Grand Goa auction floor. Explore all{' '}
-                {ALL_PLAYERS.length} squad players across every role and nationality in the Complete
+                {visiblePlayers.length} active squad players across every role and nationality in the Complete
                 Player Explorer.
               </p>
             </div>
@@ -271,7 +274,7 @@ export const HomePage: React.FC = () => {
                 to="/players"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#F5D061] to-[#D4AF37] px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-black hover:brightness-110"
               >
-                Browse All {ALL_PLAYERS.length} Players <ArrowRight className="h-4 w-4" />
+                Browse All {visiblePlayers.length} Players <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </div>

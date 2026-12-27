@@ -270,7 +270,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/jhathavedh-subramanyan.png"
+    "photoUrl": "/players/mi/jhathavedh-subramanyan.jpg"
   },
   {
     "id": "rahul-kumar",
@@ -285,7 +285,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/rahul-kumar.png"
+    "photoUrl": "/players/mi/rahul-kumar.jpg"
   },
   {
     "id": "divyansh-joshi",
@@ -300,7 +300,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/divyansh-joshi.png"
+    "photoUrl": "/players/mi/divyansh-joshi.jpg"
   },
   {
     "id": "krish-bhagat",
@@ -330,7 +330,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/sdnv-prasad.png"
+    "photoUrl": "/players/mi/sdnv-prasad.jpg"
   },
   {
     "id": "kartik-yadav",
@@ -345,7 +345,7 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/kartik-yadav.png"
+    "photoUrl": "/players/mi/kartik-yadav.jpg"
   },
   {
     "id": "navpreet-singh",
@@ -360,6 +360,6 @@
     "acquisitionType": "Auction Bought",
     "priceCr": 0.3,
     "priceDisplay": "₹30 Lakh",
-    "photoUrl": "/players/mi/navpreet-singh.png"
+    "photoUrl": "/players/mi/navpreet-singh.jpg"
   }
 ]

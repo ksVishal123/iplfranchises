@@ -13,6 +13,8 @@ import { ComparePage } from './pages/ComparePage';
 import { StatisticsPage } from './pages/StatisticsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { AboutPage } from './pages/AboutPage';
+import { AdminPage } from './pages/AdminPage';
+import { AdminProvider } from './context/AdminContext';
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -45,6 +47,7 @@ const AnimatedRoutes: React.FC = () => {
           <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </motion.main>
@@ -54,14 +57,16 @@ const AnimatedRoutes: React.FC = () => {
 
 export const App: React.FC = () => {
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <div className="flex min-h-screen flex-col bg-[#07080C] text-white">
-        <Navbar />
-        <AnimatedRoutes />
-        <Footer />
-      </div>
-    </BrowserRouter>
+    <AdminProvider>
+      <BrowserRouter>
+        <ScrollToTop />
+        <div className="flex min-h-screen flex-col bg-[#07080C] text-white">
+          <Navbar />
+          <AnimatedRoutes />
+          <Footer />
+        </div>
+      </BrowserRouter>
+    </AdminProvider>
   );
 };
 
