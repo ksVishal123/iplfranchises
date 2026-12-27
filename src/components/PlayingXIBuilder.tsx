@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
@@ -10,172 +10,27 @@ import {
   Plus,
   Shield,
   Trash2,
+  Users,
   Wand2,
   X,
   Zap,
 } from 'lucide-react';
-import type { Player, Team, TeamId } from '../types/ipl';
+import type { Player, Team } from '../types/ipl';
 import { useAdmin } from '../context/AdminContext';
 import { getCountryFlag } from '../data/database';
 import { TeamLogo } from './TeamLogo';
+import {
+  POSTER_THEMES,
+  XI_ROW_CONFIG as ROW_CONFIG,
+  downloadFullSquadPoster,
+  downloadPlayingXIPoster,
+  preloadImagesParallel,
+  shortPosterName,
+} from '../utils/posterExport';
 
 interface PlayingXIBuilderProps {
   team: Team;
   squad: Player[];
-}
-
-interface PosterTheme {
-  bgFrom: string;
-  bgVia: string;
-  bgTo: string;
-  headingColor: string;
-  ribbonBg: string;
-  ribbonText: string;
-  nameText: string;
-  watermarkColor: string;
-  isLightBg: boolean;
-}
-
-const POSTER_THEMES: Record<TeamId, PosterTheme> = {
-  csk: {
-    bgFrom: '#FFF017',
-    bgVia: '#FACC15',
-    bgTo: '#EAB308',
-    headingColor: '#1E3A8A',
-    ribbonBg: '#1D3566',
-    ribbonText: '#FFFFFF',
-    nameText: '#0F172A',
-    watermarkColor: 'rgba(217, 119, 6, 0.20)',
-    isLightBg: true,
-  },
-  mi: {
-    bgFrom: '#0057C2',
-    bgVia: '#004299',
-    bgTo: '#061D4A',
-    headingColor: '#F5D061',
-    ribbonBg: '#D4AF37',
-    ribbonText: '#090D16',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(245, 208, 97, 0.14)',
-    isLightBg: false,
-  },
-  rcb: {
-    bgFrom: '#C81E35',
-    bgVia: '#8B1024',
-    bgTo: '#16090C',
-    headingColor: '#F5D061',
-    ribbonBg: '#D4AF37',
-    ribbonText: '#090D16',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(245, 208, 97, 0.14)',
-    isLightBg: false,
-  },
-  kkr: {
-    bgFrom: '#581C87',
-    bgVia: '#3B0E64',
-    bgTo: '#19072E',
-    headingColor: '#FACC15',
-    ribbonBg: '#F2C029',
-    ribbonText: '#1E0A3C',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(250, 204, 21, 0.14)',
-    isLightBg: false,
-  },
-  gt: {
-    bgFrom: '#1E2A4A',
-    bgVia: '#131C35',
-    bgTo: '#090E1D',
-    headingColor: '#E5C878',
-    ribbonBg: '#DBBE6E',
-    ribbonText: '#0F172A',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(219, 190, 110, 0.14)',
-    isLightBg: false,
-  },
-  dc: {
-    bgFrom: '#1D4ED8',
-    bgVia: '#16358F',
-    bgTo: '#7F1D1D',
-    headingColor: '#FFFFFF',
-    ribbonBg: '#EF1B23',
-    ribbonText: '#FFFFFF',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(255, 255, 255, 0.12)',
-    isLightBg: false,
-  },
-  lsg: {
-    bgFrom: '#0369A1',
-    bgVia: '#0C3B7A',
-    bgTo: '#9A3412',
-    headingColor: '#FDE047',
-    ribbonBg: '#F26522',
-    ribbonText: '#FFFFFF',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(255, 255, 255, 0.12)',
-    isLightBg: false,
-  },
-  pbks: {
-    bgFrom: '#DC2626',
-    bgVia: '#991B1B',
-    bgTo: '#450A0A',
-    headingColor: '#FDE68A',
-    ribbonBg: '#F5D061',
-    ribbonText: '#1C090A',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(253, 230, 138, 0.14)',
-    isLightBg: false,
-  },
-  rr: {
-    bgFrom: '#DB2777',
-    bgVia: '#9D174D',
-    bgTo: '#1E3A8A',
-    headingColor: '#FDE047',
-    ribbonBg: '#1D4ED8',
-    ribbonText: '#FFFFFF',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(255, 255, 255, 0.13)',
-    isLightBg: false,
-  },
-  srh: {
-    bgFrom: '#F97316',
-    bgVia: '#C2410C',
-    bgTo: '#1C110A',
-    headingColor: '#FEF08A',
-    ribbonBg: '#18181B',
-    ribbonText: '#FACC15',
-    nameText: '#FFFFFF',
-    watermarkColor: 'rgba(254, 240, 138, 0.15)',
-    isLightBg: false,
-  },
-};
-
-const ROW_CONFIG = [
-  { label: 'OPENERS', slots: [0, 1] },
-  { label: 'TOP ORDER', slots: [2, 3, 4] },
-  { label: 'MIDDLE ORDER', slots: [5, 6, 7] },
-  { label: 'LOWER ORDER', slots: [8, 9, 10] },
-];
-
-function shortPosterName(p: Player): string {
-  const clean = p.name.replace(/\(.*?\)/g, '').trim();
-  const parts = clean.split(/\s+/);
-  const base = parts.length > 1 ? parts[parts.length - 1] : parts[0];
-  const display = base.length <= 2 && parts.length > 1 ? parts[0] : base;
-  const tags: string[] = [];
-  if (p.isCaptain) tags.push('C');
-  if (p.role === 'Wicketkeeper') tags.push('WK');
-  const tagStr = tags.length ? ` (${tags.join('/')})` : '';
-  return `${display.toUpperCase()}${tagStr}`;
-}
-
-function loadImg(src: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = src;
-  });
 }
 
 export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad }) => {
@@ -192,7 +47,17 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
   const [notice, setNotice] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingSquad, setDownloadingSquad] = useState(false);
   const [activeSlotPicker, setActiveSlotPicker] = useState<number | 'impact' | null>(null);
+
+  // Background prefetch all squad images + team logo so downloads happen instantaneously
+  useEffect(() => {
+    const urls: (string | null | undefined)[] = [`/logos/${team.id}.png`];
+    if (state.showPlayerPhotos) {
+      squad.forEach((p) => urls.push(p.photoUrl));
+    }
+    void preloadImagesParallel(urls);
+  }, [team.id, squad, state.showPlayerPhotos]);
 
   const saved = getTeamPlayingXI(team.id);
   const theme = POSTER_THEMES[team.id];
@@ -262,268 +127,34 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
     }
   };
 
-  // Native HD 1080x1320 Poster PNG Generator matching the exact visual graphic layout
+  // Fast HD 1080x1320 Playing XI Poster Generator (parallel cached images + toBlob)
   const handleDownloadPoster = async () => {
     setDownloading(true);
     try {
-      const W = 1080;
-      const H = 1320;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      // 1. Vibrant Team Gradient Background
-      const grad = ctx.createLinearGradient(0, 0, W, H);
-      grad.addColorStop(0, theme.bgFrom);
-      grad.addColorStop(0.55, theme.bgVia);
-      grad.addColorStop(1, theme.bgTo);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
-
-      // Soft radial spotlight behind hero & formation
-      const glow = ctx.createRadialGradient(W * 0.65, H * 0.45, 40, W * 0.65, H * 0.45, 580);
-      glow.addColorStop(0, 'rgba(255,255,255,0.20)');
-      glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, W, H);
-
-      // Giant Watermark Team ShortName
-      ctx.save();
-      ctx.fillStyle = theme.watermarkColor;
-      ctx.font = 'italic 900 320px "Barlow Condensed", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(team.shortName, W * 0.62, H * 0.62);
-      ctx.restore();
-
-      // 2. Top Header Title
-      ctx.save();
-      ctx.font = 'italic 900 68px "Barlow Condensed", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = theme.headingColor;
-      ctx.shadowColor = 'rgba(0,0,0,0.35)';
-      ctx.shadowBlur = 12;
-      ctx.fillText(`${team.shortName} MY PLAYING XI`, W * 0.56, 86);
-      ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
-      ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.75)';
-      ctx.shadowBlur = 0;
-      ctx.fillText(`TATA IPL 2027  •  ${team.name.toUpperCase()}`, W * 0.56, 122);
-      ctx.restore();
-
-      // 3. Left Column: Official Team Logo + Featured Captain Cutout
-      const logoImg = await loadImg(`/logos/${team.id}.png`);
-      if (logoImg) {
-        // White medallion behind logo
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(205, 200, 96, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.shadowColor = 'rgba(0,0,0,0.35)';
-        ctx.shadowBlur = 24;
-        ctx.fill();
-        ctx.restore();
-        ctx.drawImage(logoImg, 127, 122, 156, 156);
-      }
-
-      if (heroPlayer && state.showPlayerPhotos && heroPlayer.photoUrl) {
-        const heroImg = await loadImg(heroPlayer.photoUrl);
-        if (heroImg) {
-          const targetH = 520;
-          const targetW = (heroImg.width / heroImg.height) * targetH;
-          const drawX = Math.max(16, 205 - targetW / 2);
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.45)';
-          ctx.shadowBlur = 28;
-          ctx.drawImage(heroImg, drawX, 340, targetW, targetH);
-          ctx.restore();
-        }
-      }
-
-      // Left bottom Captain & Impact Sub card
-      ctx.save();
-      ctx.fillStyle = 'rgba(9,11,18,0.84)';
-      ctx.beginPath();
-      ctx.roundRect(44, 895, 322, 118, 22);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#F5D061';
-      ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('2027 LEADER', 205, 932);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = '900 34px "Barlow Condensed", sans-serif';
-      ctx.fillText((heroPlayer?.name ?? team.management.captain).toUpperCase(), 205, 976);
-      ctx.restore();
-
-      if (impactPlayer) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(9,11,18,0.88)';
-        ctx.beginPath();
-        ctx.roundRect(44, 1038, 322, 130, 22);
-        ctx.fill();
-        ctx.strokeStyle = '#38BDF8';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.fillStyle = '#38BDF8';
-        ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('⚡ IMPACT PLAYER', 205, 1076);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = '900 34px "Barlow Condensed", sans-serif';
-        ctx.fillText(impactPlayer.name.toUpperCase(), 205, 1122);
-        ctx.fillStyle = 'rgba(255,255,255,0.68)';
-        ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
-        ctx.fillText(impactPlayer.role.toUpperCase(), 205, 1148);
-        ctx.restore();
-      }
-
-      // 4. Right Column: 4 Formation Rows (OPENERS / TOP ORDER / MIDDLE ORDER / LOWER ORDER)
-      const rowY = [215, 480, 745, 1010];
-      const rightCenterX = 720;
-
-      for (let r = 0; r < ROW_CONFIG.length; r++) {
-        const cfg = ROW_CONFIG[r];
-        const y = rowY[r];
-
-        // Angled Ribbon Header
-        ctx.save();
-        ctx.fillStyle = theme.ribbonBg;
-        ctx.beginPath();
-        ctx.roundRect(rightCenterX - 150, y - 48, 300, 38, 8);
-        ctx.fill();
-        ctx.fillStyle = theme.ribbonText;
-        ctx.font = 'italic 900 25px "Barlow Condensed", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(cfg.label, rightCenterX, y - 21);
-        ctx.restore();
-
-        const count = cfg.slots.length;
-        const spacing = count === 2 ? 225 : 210;
-        const startX = rightCenterX - ((count - 1) * spacing) / 2;
-
-        for (let c = 0; c < count; c++) {
-          const slotIdx = cfg.slots[c];
-          const p = xiPlayers[slotIdx];
-          const cx = startX + c * spacing;
-          const cy = y + 72;
-          const radius = 68;
-
-          // Dark circular medallion
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-          ctx.fillStyle = '#090C14';
-          ctx.shadowColor = 'rgba(0,0,0,0.45)';
-          ctx.shadowBlur = 16;
-          ctx.fill();
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = p ? '#FFFFFF' : 'rgba(255,255,255,0.35)';
-          ctx.stroke();
-
-          if (p && state.showPlayerPhotos && p.photoUrl) {
-            const pImg = await loadImg(p.photoUrl);
-            if (pImg) {
-              ctx.clip();
-              // Draw headshot zoomed slightly nicely in circle
-              const isJpg = /\.(jpe?g)$/i.test(p.photoUrl);
-              if (isJpg) {
-                ctx.drawImage(pImg, cx - radius, cy - radius, radius * 2, radius * 2);
-              } else {
-                const scale = (radius * 2.15) / Math.min(pImg.width, pImg.height);
-                const dw = pImg.width * scale;
-                const dh = pImg.height * scale;
-                ctx.drawImage(pImg, cx - dw / 2, cy - radius + 4, dw, dh);
-              }
-            }
-          } else if (p) {
-            ctx.fillStyle = '#F5D061';
-            ctx.font = '900 36px "Barlow Condensed", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(p.name.slice(0, 2).toUpperCase(), cx, cy + 12);
-          } else {
-            ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            ctx.font = '800 32px "Barlow Condensed", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`#${slotIdx + 1}`, cx, cy + 12);
-          }
-          ctx.restore();
-
-          // Outer Slot Number & Overseas Flight Badges on downloaded poster (zero clipping)
-          if (p) {
-            // Top-left gold slot number badge
-            ctx.save();
-            const nx = cx - radius * 0.72;
-            const ny = cy - radius * 0.72;
-            ctx.beginPath();
-            ctx.arc(nx, ny, 16, 0, Math.PI * 2);
-            ctx.fillStyle = '#F5D061';
-            ctx.shadowColor = 'rgba(0,0,0,0.45)';
-            ctx.shadowBlur = 8;
-            ctx.fill();
-            ctx.lineWidth = 2.5;
-            ctx.strokeStyle = '#090C14';
-            ctx.stroke();
-            ctx.fillStyle = '#090C14';
-            ctx.font = '900 15px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(slotIdx + 1), nx, ny + 1);
-            ctx.restore();
-
-            // Top-right purple overseas flight badge
-            if (p.isOverseas) {
-              ctx.save();
-              const fx = cx + radius * 0.72;
-              const fy = cy - radius * 0.72;
-              ctx.beginPath();
-              ctx.arc(fx, fy, 16, 0, Math.PI * 2);
-              ctx.fillStyle = '#7C3AED';
-              ctx.shadowColor = 'rgba(0,0,0,0.45)';
-              ctx.shadowBlur = 8;
-              ctx.fill();
-              ctx.lineWidth = 2.5;
-              ctx.strokeStyle = '#FFFFFF';
-              ctx.stroke();
-              ctx.fillStyle = '#FFFFFF';
-              ctx.font = '700 16px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              ctx.fillText('✈', fx, fy + 1);
-              ctx.restore();
-            }
-          }
-
-          // Nameplate below medallion
-          ctx.save();
-          ctx.textAlign = 'center';
-          ctx.font = 'italic 900 24px "Barlow Condensed", sans-serif';
-          const label = p ? shortPosterName(p) : `SLOT ${slotIdx + 1}`;
-          ctx.lineWidth = 5;
-          ctx.strokeStyle = theme.isLightBg ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.85)';
-          ctx.strokeText(label, cx, cy + radius + 28);
-          ctx.fillStyle = theme.nameText;
-          ctx.fillText(label, cx, cy + radius + 28);
-          ctx.restore();
-        }
-      }
-
-      // Footer branding strip
-      ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.65)';
-      ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('IPL 2027 COMPLETE TEAM & PLAYER EXPLORER', W / 2, H - 30);
-
-      const url = canvas.toDataURL('image/png');
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${team.id}-ipl-2027-my-11.png`;
-      a.click();
+      await downloadPlayingXIPoster({
+        team,
+        xiPlayers,
+        impactPlayer,
+        heroPlayer,
+        showPhotos: state.showPlayerPhotos,
+      });
     } finally {
       setDownloading(false);
+    }
+  };
+
+  // Fast Full 25-Player Squad Poster Image Generator
+  const handleDownloadFullSquad = async () => {
+    setDownloadingSquad(true);
+    try {
+      await downloadFullSquadPoster({
+        team,
+        squad,
+        showPhotos: state.showPlayerPhotos,
+        showPrices: state.showPrices,
+      });
+    } finally {
+      setDownloadingSquad(false);
     }
   };
 
@@ -565,7 +196,16 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-40"
             >
               <Download className="h-3.5 w-3.5" />
-              {downloading ? 'Rendering...' : 'Download Poster PNG'}
+              {downloading ? 'Saving...' : 'Download My 11'}
+            </button>
+            <button
+              type="button"
+              disabled={downloadingSquad || squad.length === 0}
+              onClick={handleDownloadFullSquad}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-500/20 px-4 py-2 text-xs font-extrabold uppercase tracking-wider text-sky-200 hover:bg-sky-500/30 disabled:opacity-40"
+            >
+              <Users className="h-3.5 w-3.5" />
+              {downloadingSquad ? 'Saving...' : 'Download Squad'}
             </button>
             <button
               type="button"

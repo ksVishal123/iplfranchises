@@ -1,0 +1,816 @@
+import type { Player, Team, TeamId } from '../types/ipl';
+
+export interface PosterTheme {
+  bgFrom: string;
+  bgVia: string;
+  bgTo: string;
+  headingColor: string;
+  ribbonBg: string;
+  ribbonText: string;
+  nameText: string;
+  watermarkColor: string;
+  isLightBg: boolean;
+}
+
+export const POSTER_THEMES: Record<TeamId, PosterTheme> = {
+  csk: {
+    bgFrom: '#FFF017',
+    bgVia: '#FACC15',
+    bgTo: '#EAB308',
+    headingColor: '#1E3A8A',
+    ribbonBg: '#1D3566',
+    ribbonText: '#FFFFFF',
+    nameText: '#0F172A',
+    watermarkColor: 'rgba(217, 119, 6, 0.20)',
+    isLightBg: true,
+  },
+  mi: {
+    bgFrom: '#0057C2',
+    bgVia: '#004299',
+    bgTo: '#061D4A',
+    headingColor: '#F5D061',
+    ribbonBg: '#D4AF37',
+    ribbonText: '#090D16',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(245, 208, 97, 0.14)',
+    isLightBg: false,
+  },
+  rcb: {
+    bgFrom: '#C81E35',
+    bgVia: '#8B1024',
+    bgTo: '#16090C',
+    headingColor: '#F5D061',
+    ribbonBg: '#D4AF37',
+    ribbonText: '#090D16',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(245, 208, 97, 0.14)',
+    isLightBg: false,
+  },
+  kkr: {
+    bgFrom: '#581C87',
+    bgVia: '#3B0E64',
+    bgTo: '#19072E',
+    headingColor: '#FACC15',
+    ribbonBg: '#F2C029',
+    ribbonText: '#1E0A3C',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(250, 204, 21, 0.14)',
+    isLightBg: false,
+  },
+  gt: {
+    bgFrom: '#1E2A4A',
+    bgVia: '#131C35',
+    bgTo: '#090E1D',
+    headingColor: '#E5C878',
+    ribbonBg: '#DBBE6E',
+    ribbonText: '#0F172A',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(219, 190, 110, 0.14)',
+    isLightBg: false,
+  },
+  dc: {
+    bgFrom: '#1D4ED8',
+    bgVia: '#16358F',
+    bgTo: '#7F1D1D',
+    headingColor: '#FFFFFF',
+    ribbonBg: '#EF1B23',
+    ribbonText: '#FFFFFF',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(255, 255, 255, 0.12)',
+    isLightBg: false,
+  },
+  lsg: {
+    bgFrom: '#0369A1',
+    bgVia: '#0C3B7A',
+    bgTo: '#9A3412',
+    headingColor: '#FDE047',
+    ribbonBg: '#F26522',
+    ribbonText: '#FFFFFF',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(255, 255, 255, 0.12)',
+    isLightBg: false,
+  },
+  pbks: {
+    bgFrom: '#DC2626',
+    bgVia: '#991B1B',
+    bgTo: '#450A0A',
+    headingColor: '#FDE68A',
+    ribbonBg: '#F5D061',
+    ribbonText: '#1C090A',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(253, 230, 138, 0.14)',
+    isLightBg: false,
+  },
+  rr: {
+    bgFrom: '#DB2777',
+    bgVia: '#9D174D',
+    bgTo: '#1E3A8A',
+    headingColor: '#FDE047',
+    ribbonBg: '#1D4ED8',
+    ribbonText: '#FFFFFF',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(255, 255, 255, 0.13)',
+    isLightBg: false,
+  },
+  srh: {
+    bgFrom: '#F97316',
+    bgVia: '#C2410C',
+    bgTo: '#1C110A',
+    headingColor: '#FEF08A',
+    ribbonBg: '#18181B',
+    ribbonText: '#FACC15',
+    nameText: '#FFFFFF',
+    watermarkColor: 'rgba(254, 240, 138, 0.15)',
+    isLightBg: false,
+  },
+};
+
+export const XI_ROW_CONFIG = [
+  { label: 'OPENERS', slots: [0, 1] },
+  { label: 'TOP ORDER', slots: [2, 3, 4] },
+  { label: 'MIDDLE ORDER', slots: [5, 6, 7] },
+  { label: 'LOWER ORDER', slots: [8, 9, 10] },
+];
+
+export function shortPosterName(p: Player): string {
+  const clean = p.name.replace(/\(.*?\)/g, '').trim();
+  const parts = clean.split(/\s+/);
+  const base = parts.length > 1 ? parts[parts.length - 1] : parts[0];
+  const display = base.length <= 2 && parts.length > 1 ? parts[0] : base;
+  const tags: string[] = [];
+  if (p.isCaptain) tags.push('C');
+  if (p.role === 'Wicketkeeper') tags.push('WK');
+  const tagStr = tags.length ? ` (${tags.join('/')})` : '';
+  return `${display.toUpperCase()}${tagStr}`;
+}
+
+/* ---------- IN-MEMORY IMAGE CACHE + PARALLEL LOADER ---------- */
+const imageCache = new Map<string, HTMLImageElement | null>();
+const inflightCache = new Map<string, Promise<HTMLImageElement | null>>();
+
+export function loadCachedImage(src: string): Promise<HTMLImageElement | null> {
+  if (!src) return Promise.resolve(null);
+  if (imageCache.has(src)) return Promise.resolve(imageCache.get(src) ?? null);
+  const existing = inflightCache.get(src);
+  if (existing) return existing;
+
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    let done = false;
+    const finish = (val: HTMLImageElement | null) => {
+      if (done) return;
+      done = true;
+      imageCache.set(src, val);
+      inflightCache.delete(src);
+      resolve(val);
+    };
+    const timer = window.setTimeout(() => finish(null), 4500);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      finish(img);
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      finish(null);
+    };
+    img.src = src;
+  });
+
+  inflightCache.set(src, promise);
+  return promise;
+}
+
+export async function preloadImagesParallel(urls: (string | null | undefined)[]): Promise<Map<string, HTMLImageElement | null>> {
+  const unique = Array.from(new Set(urls.filter((u): u is string => Boolean(u))));
+  const loaded = await Promise.all(unique.map((u) => loadCachedImage(u)));
+  const map = new Map<string, HTMLImageElement | null>();
+  unique.forEach((u, i) => map.set(u, loaded[i]));
+  return map;
+}
+
+function downloadCanvasFast(canvas: HTMLCanvasElement, filename: string): Promise<void> {
+  return new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+        } else {
+          const a = document.createElement('a');
+          a.href = canvas.toDataURL('image/jpeg', 0.94);
+          a.download = filename;
+          a.click();
+        }
+        resolve();
+      },
+      'image/jpeg',
+      0.94
+    );
+  });
+}
+
+function roleShortCode(role: Player['role']): string {
+  switch (role) {
+    case 'Batter':
+      return 'BAT';
+    case 'Bowler':
+      return 'BOWL';
+    case 'All-rounder':
+      return 'AR';
+    case 'Wicketkeeper':
+      return 'WK';
+  }
+}
+
+function drawCroppedPortrait(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  url: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  const isJpg = /\.(jpe?g)$/i.test(url);
+  if (isJpg) {
+    const imgRatio = img.width / img.height;
+    const boxRatio = w / h;
+    let sw = img.width;
+    let sh = img.height;
+    let sx = 0;
+    let sy = 0;
+    if (imgRatio > boxRatio) {
+      sw = img.height * boxRatio;
+      sx = (img.width - sw) / 2;
+    } else {
+      sh = img.width / boxRatio;
+      sy = 0;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  } else {
+    const scale = Math.min(w / img.width, h / img.height) * 1.04;
+    const dw = img.width * scale;
+    const dh = img.height * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + h - dh + 4, dw, dh);
+  }
+}
+
+/* ---------- 1. FAST PLAYING XI POSTER EXPORT (1080×1320) ---------- */
+export async function downloadPlayingXIPoster(opts: {
+  team: Team;
+  xiPlayers: Player[];
+  impactPlayer: Player | null;
+  heroPlayer: Player | null;
+  showPhotos: boolean;
+}): Promise<void> {
+  const { team, xiPlayers, impactPlayer, heroPlayer, showPhotos } = opts;
+  const theme = POSTER_THEMES[team.id];
+
+  // Parallel preload ALL images at once (instant if already cached!)
+  const urlsToLoad: (string | null | undefined)[] = [`/logos/${team.id}.png`];
+  if (showPhotos) {
+    urlsToLoad.push(heroPlayer?.photoUrl);
+    xiPlayers.forEach((p) => urlsToLoad.push(p.photoUrl));
+  }
+  const imgs = await preloadImagesParallel(urlsToLoad);
+
+  const W = 1080;
+  const H = 1320;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // 1. Vibrant Team Gradient Background
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, theme.bgFrom);
+  grad.addColorStop(0.55, theme.bgVia);
+  grad.addColorStop(1, theme.bgTo);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W * 0.65, H * 0.45, 40, W * 0.65, H * 0.45, 580);
+  glow.addColorStop(0, 'rgba(255,255,255,0.20)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Giant Watermark
+  ctx.save();
+  ctx.fillStyle = theme.watermarkColor;
+  ctx.font = 'italic 900 320px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(team.shortName, W * 0.62, H * 0.62);
+  ctx.restore();
+
+  // 2. Top Header Title
+  ctx.save();
+  ctx.font = 'italic 900 68px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.headingColor;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 12;
+  ctx.fillText(`${team.shortName} MY PLAYING XI`, W * 0.56, 86);
+  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.75)';
+  ctx.shadowBlur = 0;
+  ctx.fillText(`TATA IPL 2027  •  ${team.name.toUpperCase()}`, W * 0.56, 122);
+  ctx.restore();
+
+  // 3. Left Column: Official Team Logo + Featured Captain Cutout
+  const logoImg = imgs.get(`/logos/${team.id}.png`);
+  if (logoImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(205, 200, 96, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 24;
+    ctx.fill();
+    ctx.restore();
+    ctx.drawImage(logoImg, 127, 122, 156, 156);
+  }
+
+  if (heroPlayer && showPhotos && heroPlayer.photoUrl) {
+    const heroImg = imgs.get(heroPlayer.photoUrl);
+    if (heroImg) {
+      const targetH = 520;
+      const targetW = (heroImg.width / heroImg.height) * targetH;
+      const drawX = Math.max(16, 205 - targetW / 2);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 28;
+      ctx.drawImage(heroImg, drawX, 340, targetW, targetH);
+      ctx.restore();
+    }
+  }
+
+  // Left bottom Captain card
+  ctx.save();
+  ctx.fillStyle = 'rgba(9,11,18,0.84)';
+  ctx.beginPath();
+  ctx.roundRect(44, 895, 322, 118, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#F5D061';
+  ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('2027 LEADER', 205, 932);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 34px "Barlow Condensed", sans-serif';
+  ctx.fillText((heroPlayer?.name ?? team.management.captain).toUpperCase(), 205, 976);
+  ctx.restore();
+
+  if (impactPlayer) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(9,11,18,0.88)';
+    ctx.beginPath();
+    ctx.roundRect(44, 1038, 322, 130, 22);
+    ctx.fill();
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = '#38BDF8';
+    ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡ IMPACT PLAYER', 205, 1076);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '900 34px "Barlow Condensed", sans-serif';
+    ctx.fillText(impactPlayer.name.toUpperCase(), 205, 1122);
+    ctx.fillStyle = 'rgba(255,255,255,0.68)';
+    ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(impactPlayer.role.toUpperCase(), 205, 1148);
+    ctx.restore();
+  }
+
+  // 4. Right Column: 4 Formation Rows
+  const rowY = [215, 480, 745, 1010];
+  const rightCenterX = 720;
+
+  for (let r = 0; r < XI_ROW_CONFIG.length; r++) {
+    const cfg = XI_ROW_CONFIG[r];
+    const y = rowY[r];
+
+    ctx.save();
+    ctx.fillStyle = theme.ribbonBg;
+    ctx.beginPath();
+    ctx.roundRect(rightCenterX - 150, y - 48, 300, 38, 8);
+    ctx.fill();
+    ctx.fillStyle = theme.ribbonText;
+    ctx.font = 'italic 900 25px "Barlow Condensed", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(cfg.label, rightCenterX, y - 21);
+    ctx.restore();
+
+    const count = cfg.slots.length;
+    const spacing = count === 2 ? 225 : 210;
+    const startX = rightCenterX - ((count - 1) * spacing) / 2;
+
+    for (let c = 0; c < count; c++) {
+      const slotIdx = cfg.slots[c];
+      const p = xiPlayers[slotIdx];
+      const cx = startX + c * spacing;
+      const cy = y + 72;
+      const radius = 68;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = '#090C14';
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = p ? '#FFFFFF' : 'rgba(255,255,255,0.35)';
+      ctx.stroke();
+
+      if (p && showPhotos && p.photoUrl) {
+        const pImg = imgs.get(p.photoUrl);
+        if (pImg) {
+          ctx.clip();
+          const isJpg = /\.(jpe?g)$/i.test(p.photoUrl);
+          if (isJpg) {
+            ctx.drawImage(pImg, cx - radius, cy - radius, radius * 2, radius * 2);
+          } else {
+            const scale = (radius * 2.15) / Math.min(pImg.width, pImg.height);
+            const dw = pImg.width * scale;
+            const dh = pImg.height * scale;
+            ctx.drawImage(pImg, cx - dw / 2, cy - radius + 4, dw, dh);
+          }
+        }
+      } else if (p) {
+        ctx.fillStyle = '#F5D061';
+        ctx.font = '900 36px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.name.slice(0, 2).toUpperCase(), cx, cy + 12);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.font = '800 32px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${slotIdx + 1}`, cx, cy + 12);
+      }
+      ctx.restore();
+
+      if (p) {
+        // Outer slot number badge
+        ctx.save();
+        const nx = cx - radius * 0.72;
+        const ny = cy - radius * 0.72;
+        ctx.beginPath();
+        ctx.arc(nx, ny, 16, 0, Math.PI * 2);
+        ctx.fillStyle = '#F5D061';
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#090C14';
+        ctx.stroke();
+        ctx.fillStyle = '#090C14';
+        ctx.font = '900 15px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(slotIdx + 1), nx, ny + 1);
+        ctx.restore();
+
+        // Outer overseas flight badge
+        if (p.isOverseas) {
+          ctx.save();
+          const fx = cx + radius * 0.72;
+          const fy = cy - radius * 0.72;
+          ctx.beginPath();
+          ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+          ctx.fillStyle = '#7C3AED';
+          ctx.shadowColor = 'rgba(0,0,0,0.45)';
+          ctx.shadowBlur = 8;
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('✈', fx, fy + 1);
+          ctx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = 'italic 900 24px "Barlow Condensed", sans-serif';
+      const label = p ? shortPosterName(p) : `SLOT ${slotIdx + 1}`;
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = theme.isLightBg ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.85)';
+      ctx.strokeText(label, cx, cy + radius + 28);
+      ctx.fillStyle = theme.nameText;
+      ctx.fillText(label, cx, cy + radius + 28);
+      ctx.restore();
+    }
+  }
+
+  ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.72)' : 'rgba(255,255,255,0.65)';
+  ctx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('IPL 2027 COMPLETE TEAM & PLAYER EXPLORER', W / 2, H - 30);
+
+  await downloadCanvasFast(canvas, `${team.id}-ipl-2027-my-11.jpg`);
+}
+
+/* ---------- 2. FAST FULL SQUAD POSTER EXPORT (1240×1560) ---------- */
+export async function downloadFullSquadPoster(opts: {
+  team: Team;
+  squad: Player[];
+  showPhotos: boolean;
+  showPrices: boolean;
+}): Promise<void> {
+  const { team, squad, showPhotos, showPrices } = opts;
+  const theme = POSTER_THEMES[team.id];
+
+  // Sort squad nicely: Captain first, then Batters, WKs, All-rounders, Bowlers (by value)
+  const roleOrder: Record<Player['role'], number> = {
+    Batter: 1,
+    Wicketkeeper: 2,
+    'All-rounder': 3,
+    Bowler: 4,
+  };
+  const ordered = [...squad].sort((a, b) => {
+    if (a.isCaptain && !b.isCaptain) return -1;
+    if (!a.isCaptain && b.isCaptain) return 1;
+    if (roleOrder[a.role] !== roleOrder[b.role]) return roleOrder[a.role] - roleOrder[b.role];
+    return (b.priceCr ?? 0) - (a.priceCr ?? 0);
+  });
+
+  // Preload logo + ALL 25 player photos in parallel!
+  const urls: (string | null | undefined)[] = [`/logos/${team.id}.png`];
+  if (showPhotos) {
+    ordered.forEach((p) => urls.push(p.photoUrl));
+  }
+  const imgs = await preloadImagesParallel(urls);
+
+  const cols = 5;
+  const rows = Math.max(1, Math.ceil(ordered.length / cols));
+  const W = 1240;
+  const headerH = 220;
+  const footerH = 125;
+  const cardW = 216;
+  const cardH = 232;
+  const gapX = 20;
+  const gapY = 20;
+  const gridW = cols * cardW + (cols - 1) * gapX;
+  const gridH = rows * cardH + (rows - 1) * gapY;
+  const H = headerH + gridH + footerH + 40;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // 1. Rich Franchise Gradient Background
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, theme.bgFrom);
+  grad.addColorStop(0.55, theme.bgVia);
+  grad.addColorStop(1, theme.bgTo);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(W * 0.5, headerH * 0.8, 40, W * 0.5, headerH * 0.8, 720);
+  glow.addColorStop(0, 'rgba(255,255,255,0.22)');
+  glow.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // Giant Watermark
+  ctx.save();
+  ctx.fillStyle = theme.watermarkColor;
+  ctx.font = 'italic 900 420px "Barlow Condensed", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(team.shortName, W / 2, H * 0.56);
+  ctx.restore();
+
+  // 2. Top Header Banner
+  const startX = (W - gridW) / 2;
+  const logoImg = imgs.get(`/logos/${team.id}.png`);
+  if (logoImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(startX + 74, 108, 68, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = 20;
+    ctx.fill();
+    ctx.restore();
+    ctx.drawImage(logoImg, startX + 18, 52, 112, 112);
+  }
+
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.fillStyle = theme.headingColor;
+  ctx.font = 'italic 900 72px "Barlow Condensed", sans-serif';
+  ctx.shadowColor = 'rgba(0,0,0,0.32)';
+  ctx.shadowBlur = 10;
+  ctx.fillText(`${team.shortName} FULL SQUAD`, startX + 168, 102);
+
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)';
+  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`TATA IPL 2027  •  ${team.name.toUpperCase()}`, startX + 170, 140);
+
+  // Right-side summary badge pill in header
+  const indianCount = ordered.filter((p) => !p.isOverseas).length;
+  const osCount = ordered.length - indianCount;
+  const pillW = 310;
+  const pillX = startX + gridW - pillW;
+  ctx.fillStyle = 'rgba(9,12,20,0.86)';
+  ctx.beginPath();
+  ctx.roundRect(pillX, 52, pillW, 112, 20);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(245,208,97,0.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5D061';
+  ctx.font = '900 34px "JetBrains Mono", monospace';
+  ctx.fillText(`${ordered.length} PLAYERS`, pillX + pillW / 2, 95);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 17px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(`${indianCount} INDIAN  •  ${osCount} OVERSEAS`, pillX + pillW / 2, 126);
+  ctx.fillStyle = '#34D399';
+  ctx.font = '700 15px "JetBrains Mono", monospace';
+  ctx.fillText(`PURSE LEFT: ₹${team.auction2027.remainingPurseCr.toFixed(2)} Cr`, pillX + pillW / 2, 150);
+  ctx.restore();
+
+  // 3. Player Cards Grid (5 columns)
+  for (let i = 0; i < ordered.length; i++) {
+    const p = ordered[i];
+    const r = Math.floor(i / cols);
+    const c = i % cols;
+
+    // Center last incomplete row cleanly
+    const rowItems = Math.min(cols, ordered.length - r * cols);
+    const rowOffsetX = rowItems < cols ? ((cols - rowItems) * (cardW + gapX)) / 2 : 0;
+
+    const x = startX + rowOffsetX + c * (cardW + gapX);
+    const y = headerH + r * (cardH + gapY);
+
+    // Card frame
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x, y, cardW, cardH, 18);
+    ctx.fillStyle = '#0A0D16';
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = p.isCaptain ? '#F5D061' : 'rgba(255,255,255,0.22)';
+    ctx.stroke();
+    ctx.restore();
+
+    // Portrait clip area
+    const photoH = 164;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + 2, cardW - 4, photoH, [16, 16, 0, 0]);
+    ctx.clip();
+
+    // Subtle dark team gradient behind cutout
+    const cardGrad = ctx.createLinearGradient(x, y, x, y + photoH);
+    cardGrad.addColorStop(0, '#161C2E');
+    cardGrad.addColorStop(1, '#090C14');
+    ctx.fillStyle = cardGrad;
+    ctx.fillRect(x, y, cardW, photoH);
+
+    if (showPhotos && p.photoUrl) {
+      const pImg = imgs.get(p.photoUrl);
+      if (pImg) {
+        drawCroppedPortrait(ctx, pImg, p.photoUrl, x + 6, y + 6, cardW - 12, photoH - 6);
+      } else {
+        ctx.fillStyle = '#F5D061';
+        ctx.font = '900 44px "Barlow Condensed", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.name.slice(0, 2).toUpperCase(), x + cardW / 2, y + 102);
+      }
+    } else {
+      ctx.fillStyle = '#F5D061';
+      ctx.font = '900 44px "Barlow Condensed", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name.slice(0, 2).toUpperCase(), x + cardW / 2, y + 102);
+    }
+    ctx.restore();
+
+    // Bottom info strip inside card
+    ctx.save();
+    ctx.fillStyle = '#070910';
+    ctx.beginPath();
+    ctx.roundRect(x + 2, y + photoH, cardW - 4, cardH - photoH - 2, [0, 0, 16, 16]);
+    ctx.fill();
+
+    // Player Name (auto-fit font size so long names never clip)
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    const upperName = p.name.toUpperCase();
+    let fontSize = 21;
+    ctx.font = `900 ${fontSize}px "Barlow Condensed", sans-serif`;
+    while (ctx.measureText(upperName).width > cardW - 18 && fontSize > 14) {
+      fontSize -= 1;
+      ctx.font = `900 ${fontSize}px "Barlow Condensed", sans-serif`;
+    }
+    ctx.fillText(upperName, x + cardW / 2, y + photoH + 28);
+
+    // Role + Price subline
+    const roleTag = roleShortCode(p.role);
+    const subline = showPrices && p.priceDisplay ? `${roleTag}  •  ${p.priceDisplay}` : roleTag;
+    ctx.fillStyle = '#F5D061';
+    ctx.font = '700 13px "JetBrains Mono", monospace';
+    ctx.fillText(subline, x + cardW / 2, y + photoH + 52);
+    ctx.restore();
+
+    // Captain Badge (top-left)
+    if (p.isCaptain) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x + 22, y + 22, 14, 0, Math.PI * 2);
+      ctx.fillStyle = '#F5D061';
+      ctx.fill();
+      ctx.strokeStyle = '#090C14';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#090C14';
+      ctx.font = '900 14px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('C', x + 22, y + 23);
+      ctx.restore();
+    }
+
+    // Overseas Flight Badge (top-right)
+    if (p.isOverseas) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x + cardW - 22, y + 22, 14, 0, Math.PI * 2);
+      ctx.fillStyle = '#7C3AED';
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✈', x + cardW - 22, y + 23);
+      ctx.restore();
+    }
+  }
+
+  // 4. Footer Composition & Credits Strip
+  const footY = headerH + gridH + 28;
+  const bat = ordered.filter((p) => p.role === 'Batter').length;
+  const wk = ordered.filter((p) => p.role === 'Wicketkeeper').length;
+  const ar = ordered.filter((p) => p.role === 'All-rounder').length;
+  const bowl = ordered.filter((p) => p.role === 'Bowler').length;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(9,12,20,0.88)';
+  ctx.beginPath();
+  ctx.roundRect(startX, footY, gridW, 74, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#F5D061';
+  ctx.font = '800 18px "JetBrains Mono", monospace';
+  ctx.fillText(
+    `BATTERS: ${bat}   •   KEEPERS: ${wk}   •   ALL-ROUNDERS: ${ar}   •   BOWLERS: ${bowl}`,
+    startX + 28,
+    footY + 34
+  );
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(
+    `CAPTAIN: ${team.management.captain}   •   HEAD COACH: ${team.management.headCoach}`,
+    startX + 28,
+    footY + 58
+  );
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText('IPL 2027 EXPLORER', startX + gridW - 28, footY + 45);
+  ctx.restore();
+
+  await downloadCanvasFast(canvas, `${team.id}-ipl-2027-full-squad.jpg`);
+}

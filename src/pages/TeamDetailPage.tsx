@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -6,6 +6,7 @@ import {
   Award,
   Building2,
   CheckCircle2,
+  Download,
   Info,
   MapPin,
   Scale,
@@ -20,6 +21,7 @@ import type { AcquisitionType, PlayerRole } from '../types/ipl';
 import { TeamLogo } from '../components/TeamLogo';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayingXIBuilder } from '../components/PlayingXIBuilder';
+import { downloadFullSquadPoster, preloadImagesParallel } from '../utils/posterExport';
 
 export const TeamDetailPage: React.FC = () => {
   const { teamId } = useParams<{ teamId: string }>();
@@ -35,10 +37,44 @@ export const TeamDetailPage: React.FC = () => {
   const team = getTeam(teamId);
 
   const [squadView, setSquadView] = useState<'full' | 'xi'>('full');
+  const [downloadingSquad, setDownloadingSquad] = useState(false);
   const [roleFilter, setRoleFilter] = useState<'All' | PlayerRole>('All');
   const [acqFilter, setAcqFilter] = useState<'All' | AcquisitionType>('All');
   const [originFilter, setOriginFilter] = useState<'All' | 'Indian' | 'Overseas'>('All');
   const [search, setSearch] = useState('');
+
+  const squad = useMemo(
+    () => (team && isTeamEnabled(team.id) ? getVisiblePlayersForTeam(team.id) : []),
+    [team, isTeamEnabled, getVisiblePlayersForTeam]
+  );
+
+  useEffect(() => {
+    if (!team || squad.length === 0) return;
+    const urls: (string | null | undefined)[] = [`/logos/${team.id}.png`];
+    if (state.showPlayerPhotos) {
+      squad.forEach((p) => urls.push(p.photoUrl));
+    }
+    void preloadImagesParallel(urls);
+  }, [team, squad, state.showPlayerPhotos]);
+
+  const filteredSquad = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return squad.filter((p) => {
+      if (roleFilter !== 'All' && p.role !== roleFilter) return false;
+      if (acqFilter !== 'All' && p.acquisitionType !== acqFilter) return false;
+      if (originFilter === 'Indian' && p.isOverseas) return false;
+      if (originFilter === 'Overseas' && !p.isOverseas) return false;
+      if (
+        q &&
+        !p.name.toLowerCase().includes(q) &&
+        !p.country.toLowerCase().includes(q) &&
+        !p.roleDetail.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [squad, roleFilter, acqFilter, originFilter, search]);
 
   if (!team || !isTeamEnabled(team.id)) {
     return (
@@ -61,28 +97,23 @@ export const TeamDetailPage: React.FC = () => {
     );
   }
 
-  const squad = getVisiblePlayersForTeam(team.id);
   const breakdown = getTeamBreakdown(team.id);
   const xiCount = getTeamPlayingXI(team.id).xi.length;
 
-  const filteredSquad = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return squad.filter((p) => {
-      if (roleFilter !== 'All' && p.role !== roleFilter) return false;
-      if (acqFilter !== 'All' && p.acquisitionType !== acqFilter) return false;
-      if (originFilter === 'Indian' && p.isOverseas) return false;
-      if (originFilter === 'Overseas' && !p.isOverseas) return false;
-      if (
-        q &&
-        !p.name.toLowerCase().includes(q) &&
-        !p.country.toLowerCase().includes(q) &&
-        !p.roleDetail.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-  }, [squad, roleFilter, acqFilter, originFilter, search]);
+  const handleDownloadSquad = async () => {
+    if (squad.length === 0) return;
+    setDownloadingSquad(true);
+    try {
+      await downloadFullSquadPoster({
+        team,
+        squad,
+        showPhotos: state.showPlayerPhotos,
+        showPrices: state.showPrices,
+      });
+    } finally {
+      setDownloadingSquad(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#07080C] pb-20 pt-20">
@@ -314,6 +345,18 @@ export const TeamDetailPage: React.FC = () => {
                   </span>
                 </button>
               </div>
+
+              {state.showTeamPlayers && squad.length > 0 && (
+                <button
+                  type="button"
+                  disabled={downloadingSquad}
+                  onClick={handleDownloadSquad}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/45 bg-emerald-500/20 px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider text-emerald-200 shadow-md transition-all hover:bg-emerald-500/30 disabled:opacity-50"
+                >
+                  <Download className="h-4 w-4" />
+                  {downloadingSquad ? 'Saving...' : 'Download Squad'}
+                </button>
+              )}
 
               {squadView === 'full' && (
                 <div className="relative w-full sm:w-64">
