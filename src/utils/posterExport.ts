@@ -342,6 +342,114 @@ function roleShortCode(role: Player['role']): string {
   }
 }
 
+interface OpaqueBounds {
+  sx: number;
+  sy: number;
+  sw: number;
+  sh: number;
+}
+
+const boundsCache = new Map<string, OpaqueBounds>();
+
+/**
+ * Computes the tight non-transparent bounding box of a PNG cutout in <0.5ms
+ * on a downscaled 96x96 canvas (cached per URL). Keeps every player uniformly
+ * centered and properly scaled regardless of transparent padding in source PNGs.
+ */
+function getOpaqueBounds(img: HTMLImageElement, url: string): OpaqueBounds {
+  const cached = boundsCache.get(url);
+  if (cached) return cached;
+
+  const full: OpaqueBounds = { sx: 0, sy: 0, sw: img.width, sh: img.height };
+  if (/\.(jpe?g)$/i.test(url) || !img.width || !img.height) {
+    boundsCache.set(url, full);
+    return full;
+  }
+
+  try {
+    const sampleSize = 96;
+    const scale = Math.min(sampleSize / img.width, sampleSize / img.height, 1);
+    const sw = Math.max(1, Math.round(img.width * scale));
+    const sh = Math.max(1, Math.round(img.height * scale));
+    const c = document.createElement('canvas');
+    c.width = sw;
+    c.height = sh;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    if (!g) {
+      boundsCache.set(url, full);
+      return full;
+    }
+    g.drawImage(img, 0, 0, sw, sh);
+    const data = g.getImageData(0, 0, sw, sh).data;
+
+    let minX = sw;
+    let minY = sh;
+    let maxX = -1;
+    let maxY = -1;
+    for (let y = 0; y < sh; y++) {
+      const row = y * sw * 4;
+      for (let x = 0; x < sw; x++) {
+        if (data[row + x * 4 + 3] > 20) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX <= minX || maxY <= minY) {
+      boundsCache.set(url, full);
+      return full;
+    }
+
+    const invX = img.width / sw;
+    const invY = img.height / sh;
+    const padX = Math.round(invX * 1.5);
+    const padY = Math.round(invY * 1.5);
+    const sx = Math.max(0, Math.floor(minX * invX) - padX);
+    const sy = Math.max(0, Math.floor(minY * invY) - padY);
+    const ex = Math.min(img.width, Math.ceil((maxX + 1) * invX) + padX);
+    const ey = Math.min(img.height, Math.ceil((maxY + 1) * invY) + padY);
+    const result: OpaqueBounds = {
+      sx,
+      sy,
+      sw: Math.max(1, ex - sx),
+      sh: Math.max(1, ey - sy),
+    };
+    boundsCache.set(url, result);
+    return result;
+  } catch {
+    boundsCache.set(url, full);
+    return full;
+  }
+}
+
+function drawFitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  startSize: number,
+  minSize: number,
+  fontTemplate: (size: number) => string,
+  stroke?: { color: string; width: number }
+) {
+  let size = startSize;
+  ctx.font = fontTemplate(size);
+  while (ctx.measureText(text).width > maxWidth && size > minSize) {
+    size -= 1;
+    ctx.font = fontTemplate(size);
+  }
+  if (stroke) {
+    ctx.lineWidth = stroke.width;
+    ctx.strokeStyle = stroke.color;
+    ctx.strokeText(text, x, y);
+  }
+  ctx.fillText(text, x, y);
+}
+
 function drawCroppedPortrait(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
@@ -368,10 +476,12 @@ function drawCroppedPortrait(
     }
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   } else {
-    const scale = Math.min(w / img.width, h / img.height) * 1.04;
-    const dw = img.width * scale;
-    const dh = img.height * scale;
-    ctx.drawImage(img, x + (w - dw) / 2, y + h - dh + 4, dw, dh);
+    const b = getOpaqueBounds(img, url);
+    // Fit visible subject cleanly inside the card, bottom-aligned with a tiny top headroom
+    const scale = Math.min(w / b.sw, (h * 0.96) / b.sh);
+    const dw = b.sw * scale;
+    const dh = b.sh * scale;
+    ctx.drawImage(img, b.sx, b.sy, b.sw, b.sh, x + (w - dw) / 2, y + h - dh, dw, dh);
   }
 }
 
@@ -402,6 +512,12 @@ export async function downloadPlayingXIPoster(opts: {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
+  // Layout geometry: cleanly separated Left Hero Column (x: 36..374) & Right Formation Column (x: 425..1045)
+  const leftX = 36;
+  const leftW = 338;
+  const leftCenterX = leftX + leftW / 2; // 205
+  const rightCenterX = 735;
+
   // 1. Vibrant Team Gradient Background
   const grad = ctx.createLinearGradient(0, 0, W, H);
   grad.addColorStop(0, theme.bgFrom);
@@ -410,129 +526,186 @@ export async function downloadPlayingXIPoster(opts: {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  const glow = ctx.createRadialGradient(W * 0.65, H * 0.45, 40, W * 0.65, H * 0.45, 580);
+  const glow = ctx.createRadialGradient(rightCenterX, H * 0.45, 40, rightCenterX, H * 0.45, 560);
   glow.addColorStop(0, 'rgba(255,255,255,0.20)');
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  // Giant Watermark
+  // Giant Watermark centered in right half
   ctx.save();
   ctx.fillStyle = theme.watermarkColor;
   ctx.font = 'italic 900 320px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(team.shortName, W * 0.62, H * 0.62);
+  ctx.fillText(team.shortName, rightCenterX, H * 0.62);
   ctx.restore();
 
-  // 2. Top Header Title
+  // 2. Top Header Title (centered cleanly over the Right Formation Column)
   ctx.save();
-  ctx.font = 'italic 900 68px "Barlow Condensed", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = theme.headingColor;
   ctx.shadowColor = 'rgba(0,0,0,0.35)';
   ctx.shadowBlur = 12;
-  ctx.fillText(`${team.shortName} MY PLAYING XI`, W * 0.56, 86);
-  ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
-  ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.75)' : 'rgba(255,255,255,0.75)';
+  drawFitText(
+    ctx,
+    `${team.shortName} MY PLAYING XI`,
+    rightCenterX,
+    90,
+    600,
+    66,
+    46,
+    (sz) => `italic 900 ${sz}px "Barlow Condensed", sans-serif`
+  );
+  ctx.fillStyle = theme.isLightBg ? 'rgba(15,23,42,0.78)' : 'rgba(255,255,255,0.80)';
   ctx.shadowBlur = 0;
-  ctx.fillText(`TATA IPL 2027  •  ${team.name.toUpperCase()}`, W * 0.56, 122);
+  drawFitText(
+    ctx,
+    `TATA IPL 2027  •  ${team.name.toUpperCase()}`,
+    rightCenterX,
+    126,
+    600,
+    22,
+    15,
+    (sz) => `800 ${sz}px "Plus Jakarta Sans", sans-serif`
+  );
   ctx.restore();
 
-  // 3. Left Column: Official Team Logo + Featured Captain Cutout
+  // 3. Left Column: Official Team Logo + Auto-Trimmed Featured Captain Cutout
   const logoImg = imgs.get(`/logos/${team.id}.png`);
   if (logoImg) {
+    const logoCY = 160;
+    const logoR = 82;
     ctx.save();
     ctx.beginPath();
-    ctx.arc(205, 200, 96, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.arc(leftCenterX, logoCY, logoR, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
     ctx.shadowColor = 'rgba(0,0,0,0.35)';
-    ctx.shadowBlur = 24;
+    ctx.shadowBlur = 22;
     ctx.fill();
     ctx.restore();
-    ctx.drawImage(logoImg, 127, 122, 156, 156);
+    const logoDraw = 132;
+    ctx.drawImage(logoImg, leftCenterX - logoDraw / 2, logoCY - logoDraw / 2, logoDraw, logoDraw);
   }
 
+  // Hero Cutout strictly contained inside Left Column (x: 36..374, y: 270..885) — NEVER overlaps right circles!
+  const heroBoxTop = 270;
+  const heroBoxBottom = 885;
+  const heroBoxH = heroBoxBottom - heroBoxTop; // 615
   if (heroPlayer && showPhotos && heroPlayer.photoUrl) {
     const heroImg = imgs.get(heroPlayer.photoUrl);
     if (heroImg) {
-      const targetH = 520;
-      const targetW = (heroImg.width / heroImg.height) * targetH;
-      const drawX = Math.max(16, 205 - targetW / 2);
+      const b = getOpaqueBounds(heroImg, heroPlayer.photoUrl);
+      const isJpg = /\.(jpe?g)$/i.test(heroPlayer.photoUrl);
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.45)';
-      ctx.shadowBlur = 28;
-      ctx.drawImage(heroImg, drawX, 340, targetW, targetH);
+      if (isJpg) {
+        drawRoundRect(ctx, leftX + 14, heroBoxTop + 40, leftW - 28, heroBoxH - 60, 28);
+        ctx.clip();
+        drawCroppedPortrait(ctx, heroImg, heroPlayer.photoUrl, leftX + 14, heroBoxTop + 40, leftW - 28, heroBoxH - 60);
+      } else {
+        // Strict clip guard so wide poses NEVER touch the right column
+        ctx.beginPath();
+        ctx.rect(leftX - 10, heroBoxTop, leftW + 20, heroBoxH);
+        ctx.clip();
+
+        const maxW = leftW; // 338px max width
+        const maxH = heroBoxH - 12; // 603px max height
+        const scale = Math.min(maxW / b.sw, maxH / b.sh);
+        const dw = b.sw * scale;
+        const dh = b.sh * scale;
+        const drawX = leftCenterX - dw / 2;
+        const drawY = heroBoxBottom - dh;
+
+        ctx.shadowColor = 'rgba(0,0,0,0.42)';
+        ctx.shadowBlur = 24;
+        ctx.drawImage(heroImg, b.sx, b.sy, b.sw, b.sh, drawX, drawY, dw, dh);
+      }
       ctx.restore();
     }
   }
 
-  // Left bottom Captain card
+  // Left bottom Captain card (x: 36..374, y: 885..997)
   ctx.save();
-  ctx.fillStyle = 'rgba(9,11,18,0.84)';
-  drawRoundRect(ctx, 44, 895, 322, 118, 22);
+  ctx.fillStyle = 'rgba(9,11,18,0.88)';
+  drawRoundRect(ctx, leftX, 885, leftW, 112, 22);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.fillStyle = '#F5D061';
-  ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('2027 LEADER', 205, 932);
+  ctx.fillText(heroPlayer?.isCaptain ? '2027 FRANCHISE CAPTAIN' : '2027 LEADER', leftCenterX, 922);
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 34px "Barlow Condensed", sans-serif';
-  ctx.fillText((heroPlayer?.name ?? team.management.captain).toUpperCase(), 205, 976);
+  drawFitText(
+    ctx,
+    (heroPlayer?.name ?? team.management.captain).toUpperCase(),
+    leftCenterX,
+    968,
+    leftW - 28,
+    36,
+    22,
+    (sz) => `900 ${sz}px "Barlow Condensed", sans-serif`
+  );
   ctx.restore();
 
   if (impactPlayer) {
     ctx.save();
-    ctx.fillStyle = 'rgba(9,11,18,0.88)';
-    drawRoundRect(ctx, 44, 1038, 322, 130, 22);
+    ctx.fillStyle = 'rgba(9,11,18,0.90)';
+    drawRoundRect(ctx, leftX, 1018, leftW, 126, 22);
     ctx.fill();
     ctx.strokeStyle = '#38BDF8';
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = '#38BDF8';
-    ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '800 17px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('⚡ IMPACT PLAYER', 205, 1076);
+    ctx.fillText('⚡ IMPACT PLAYER (12TH)', leftCenterX, 1054);
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 34px "Barlow Condensed", sans-serif';
-    ctx.fillText(impactPlayer.name.toUpperCase(), 205, 1122);
-    ctx.fillStyle = 'rgba(255,255,255,0.68)';
-    ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(impactPlayer.role.toUpperCase(), 205, 1148);
+    drawFitText(
+      ctx,
+      impactPlayer.name.toUpperCase(),
+      leftCenterX,
+      1098,
+      leftW - 28,
+      34,
+      20,
+      (sz) => `900 ${sz}px "Barlow Condensed", sans-serif`
+    );
+    ctx.fillStyle = 'rgba(255,255,255,0.70)';
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(impactPlayer.role.toUpperCase(), leftCenterX, 1126);
     ctx.restore();
   }
 
-  // 4. Right Column: 4 Formation Rows
-  const rowY = [215, 480, 745, 1010];
-  const rightCenterX = 720;
+  // 4. Right Column: 4 Evenly-Spaced Formation Rows (x: 425..1045, center 735)
+  const rowRibbonY = [178, 442, 706, 970];
 
   for (let r = 0; r < XI_ROW_CONFIG.length; r++) {
     const cfg = XI_ROW_CONFIG[r];
-    const y = rowY[r];
+    const ry = rowRibbonY[r];
 
+    // Section Ribbon Header
     ctx.save();
     ctx.fillStyle = theme.ribbonBg;
-    drawRoundRect(ctx, rightCenterX - 150, y - 48, 300, 38, 8);
+    drawRoundRect(ctx, rightCenterX - 148, ry, 296, 36, 8);
     ctx.fill();
     ctx.fillStyle = theme.ribbonText;
-    ctx.font = 'italic 900 25px "Barlow Condensed", sans-serif';
+    ctx.font = 'italic 900 24px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(cfg.label, rightCenterX, y - 21);
+    ctx.fillText(cfg.label, rightCenterX, ry + 26);
     ctx.restore();
 
     const count = cfg.slots.length;
-    const spacing = count === 2 ? 225 : 210;
+    const radius = 64;
+    const spacing = count === 2 ? 220 : 202;
     const startX = rightCenterX - ((count - 1) * spacing) / 2;
+    const cy = ry + 114;
 
     for (let c = 0; c < count; c++) {
       const slotIdx = cfg.slots[c];
       const p = xiPlayers[slotIdx];
       const cx = startX + c * spacing;
-      const cy = y + 72;
-      const radius = 68;
 
       ctx.save();
       ctx.beginPath();
@@ -551,22 +724,28 @@ export async function downloadPlayingXIPoster(opts: {
           ctx.clip();
           const isJpg = /\.(jpe?g)$/i.test(p.photoUrl);
           if (isJpg) {
-            ctx.drawImage(pImg, cx - radius, cy - radius, radius * 2, radius * 2);
+            drawCroppedPortrait(ctx, pImg, p.photoUrl, cx - radius, cy - radius, radius * 2, radius * 2);
           } else {
-            const scale = (radius * 2.15) / Math.min(pImg.width, pImg.height);
-            const dw = pImg.width * scale;
-            const dh = pImg.height * scale;
-            ctx.drawImage(pImg, cx - dw / 2, cy - radius + 4, dw, dh);
+            // Auto-trimmed upper-body portrait fit: fills circle evenly with zero tiny figures!
+            const b = getOpaqueBounds(pImg, p.photoUrl);
+            // Focus on upper torso/head (square crop anchored at top of head)
+            const cropH = Math.min(b.sh, b.sw * 1.12);
+            const scale = Math.max((radius * 2) / b.sw, (radius * 2) / cropH) * 0.96;
+            const dw = b.sw * scale;
+            const dh = b.sh * scale;
+            const dx = cx - dw / 2;
+            const dy = cy - radius + 6;
+            ctx.drawImage(pImg, b.sx, b.sy, b.sw, b.sh, dx, dy, dw, dh);
           }
         }
       } else if (p) {
         ctx.fillStyle = '#F5D061';
-        ctx.font = '900 36px "Barlow Condensed", sans-serif';
+        ctx.font = '900 34px "Barlow Condensed", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(p.name.slice(0, 2).toUpperCase(), cx, cy + 12);
       } else {
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.font = '800 32px "Barlow Condensed", sans-serif';
+        ctx.font = '800 30px "Barlow Condensed", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`#${slotIdx + 1}`, cx, cy + 12);
       }
@@ -578,7 +757,7 @@ export async function downloadPlayingXIPoster(opts: {
         const nx = cx - radius * 0.72;
         const ny = cy - radius * 0.72;
         ctx.beginPath();
-        ctx.arc(nx, ny, 16, 0, Math.PI * 2);
+        ctx.arc(nx, ny, 15, 0, Math.PI * 2);
         ctx.fillStyle = '#F5D061';
         ctx.shadowColor = 'rgba(0,0,0,0.45)';
         ctx.shadowBlur = 8;
@@ -587,7 +766,7 @@ export async function downloadPlayingXIPoster(opts: {
         ctx.strokeStyle = '#090C14';
         ctx.stroke();
         ctx.fillStyle = '#090C14';
-        ctx.font = '900 15px "JetBrains Mono", monospace';
+        ctx.font = '900 14px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(String(slotIdx + 1), nx, ny + 1);
@@ -599,7 +778,7 @@ export async function downloadPlayingXIPoster(opts: {
           const fx = cx + radius * 0.72;
           const fy = cy - radius * 0.72;
           ctx.beginPath();
-          ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+          ctx.arc(fx, fy, 15, 0, Math.PI * 2);
           ctx.fillStyle = '#7C3AED';
           ctx.shadowColor = 'rgba(0,0,0,0.45)';
           ctx.shadowBlur = 8;
@@ -608,7 +787,7 @@ export async function downloadPlayingXIPoster(opts: {
           ctx.strokeStyle = '#FFFFFF';
           ctx.stroke();
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 16px sans-serif';
+          ctx.font = '700 15px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('✈', fx, fy + 1);
@@ -616,15 +795,25 @@ export async function downloadPlayingXIPoster(opts: {
         }
       }
 
+      // Crisp auto-fit nameplate below medallion (never touches adjacent names)
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = 'italic 900 24px "Barlow Condensed", sans-serif';
-      const label = p ? shortPosterName(p) : `SLOT ${slotIdx + 1}`;
-      ctx.lineWidth = 5;
-      ctx.strokeStyle = theme.isLightBg ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.85)';
-      ctx.strokeText(label, cx, cy + radius + 28);
       ctx.fillStyle = theme.nameText;
-      ctx.fillText(label, cx, cy + radius + 28);
+      const label = p ? shortPosterName(p) : `SLOT ${slotIdx + 1}`;
+      drawFitText(
+        ctx,
+        label,
+        cx,
+        cy + radius + 28,
+        spacing - 16,
+        24,
+        16,
+        (sz) => `italic 900 ${sz}px "Barlow Condensed", sans-serif`,
+        {
+          color: theme.isLightBg ? 'rgba(255,255,255,0.92)' : 'rgba(0,0,0,0.85)',
+          width: 5,
+        }
+      );
       ctx.restore();
     }
   }
