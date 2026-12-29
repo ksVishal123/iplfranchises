@@ -144,13 +144,78 @@ export function shortPosterName(p: Player): string {
   return `${display.toUpperCase()}${tagStr}`;
 }
 
+export interface GeneratedPoster {
+  blob: Blob;
+  url: string;
+  filename: string;
+  title: string;
+}
+
+export function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isTouchMac =
+    /Macintosh/i.test(ua) && typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 1;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Instagram|FBAN|FBAV|WhatsApp/i.test(ua) || isTouchMac;
+}
+
+export async function sharePosterNative(poster: GeneratedPoster): Promise<boolean> {
+  try {
+    const file = new File([poster.blob], poster.filename, { type: 'image/jpeg' });
+    const hasShare = typeof navigator.share === 'function';
+    const canShare =
+      typeof navigator.canShare === 'function' ? navigator.canShare({ files: [file] }) : true;
+    if (hasShare && canShare) {
+      await navigator.share({
+        title: poster.title,
+        text: `${poster.title} — IPL 2027`,
+        files: [file],
+      });
+      return true;
+    }
+  } catch (err) {
+    // User cancelled share sheet or unsupported
+    if (err instanceof DOMException && err.name === 'AbortError') return false;
+  }
+  return false;
+}
+
+/* Safe rounded-rectangle path helper compatible with ALL mobile browsers (incl. older iOS/Android) */
+function drawRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radii: number | [number, number, number, number]
+) {
+  const [tl, tr, br, bl] = Array.isArray(radii) ? radii : [radii, radii, radii, radii];
+  const rTL = Math.min(tl, w / 2, h / 2);
+  const rTR = Math.min(tr, w / 2, h / 2);
+  const rBR = Math.min(br, w / 2, h / 2);
+  const rBL = Math.min(bl, w / 2, h / 2);
+
+  ctx.beginPath();
+  ctx.moveTo(x + rTL, y);
+  ctx.lineTo(x + w - rTR, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rTR);
+  ctx.lineTo(x + w, y + h - rBR);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rBR, y + h);
+  ctx.lineTo(x + rBL, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rBL);
+  ctx.lineTo(x, y + rTL);
+  ctx.quadraticCurveTo(x, y, x + rTL, y);
+  ctx.closePath();
+}
+
 /* ---------- IN-MEMORY IMAGE CACHE + PARALLEL LOADER ---------- */
-const imageCache = new Map<string, HTMLImageElement | null>();
+const imageCache = new Map<string, HTMLImageElement>();
 const inflightCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 export function loadCachedImage(src: string): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
-  if (imageCache.has(src)) return Promise.resolve(imageCache.get(src) ?? null);
+  const cached = imageCache.get(src);
+  if (cached) return Promise.resolve(cached);
   const existing = inflightCache.get(src);
   if (existing) return existing;
 
@@ -161,11 +226,12 @@ export function loadCachedImage(src: string): Promise<HTMLImageElement | null> {
     const finish = (val: HTMLImageElement | null) => {
       if (done) return;
       done = true;
-      imageCache.set(src, val);
+      // Only cache successful loads so flaky mobile networks can retry cleanly
+      if (val) imageCache.set(src, val);
       inflightCache.delete(src);
       resolve(val);
     };
-    const timer = window.setTimeout(() => finish(null), 4500);
+    const timer = window.setTimeout(() => finish(null), 10000);
     img.onload = () => {
       window.clearTimeout(timer);
       finish(img);
@@ -189,30 +255,77 @@ export async function preloadImagesParallel(urls: (string | null | undefined)[])
   return map;
 }
 
-function downloadCanvasFast(canvas: HTMLCanvasElement, filename: string): Promise<void> {
-  return new Promise((resolve) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-        } else {
-          const a = document.createElement('a');
-          a.href = canvas.toDataURL('image/jpeg', 0.94);
-          a.download = filename;
-          a.click();
-        }
-        resolve();
-      },
-      'image/jpeg',
-      0.94
-    );
+async function waitFontsReady(): Promise<void> {
+  if (typeof document === 'undefined' || !('fonts' in document)) return;
+  await Promise.race([
+    document.fonts.ready,
+    new Promise<void>((r) => window.setTimeout(r, 1200)),
+  ]);
+}
+
+function canvasToPoster(
+  canvas: HTMLCanvasElement,
+  filename: string,
+  title: string
+): Promise<GeneratedPoster> {
+  return new Promise((resolve, reject) => {
+    const finalize = (blob: Blob) => {
+      const url = URL.createObjectURL(blob);
+      const mobile = isMobileBrowser();
+
+      // Trigger direct download automatically on desktop & Android Chrome
+      // (On iOS Safari / in-app WebViews, we also return the poster for the instant Save/Share modal!)
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      if (!isIOS) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+
+      // On desktop, keep Blob URL alive for 60s so browser download managers never abort;
+      // On mobile, PosterSaveModal manages the URL lifecycle while preview is open.
+      if (!mobile) {
+        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
+      resolve({ blob, url, filename, title });
+    };
+
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            finalize(blob);
+          } else {
+            try {
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+              const bin = atob(dataUrl.split(',')[1]);
+              const bytes = new Uint8Array(bin.length);
+              for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              finalize(new Blob([bytes], { type: 'image/jpeg' }));
+            } catch (e) {
+              reject(e);
+            }
+          }
+        },
+        'image/jpeg',
+        0.94
+      );
+    } else {
+      try {
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+        const bin = atob(dataUrl.split(',')[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        finalize(new Blob([bytes], { type: 'image/jpeg' }));
+      } catch (e) {
+        reject(e);
+      }
+    }
   });
 }
 
@@ -269,17 +382,17 @@ export async function downloadPlayingXIPoster(opts: {
   impactPlayer: Player | null;
   heroPlayer: Player | null;
   showPhotos: boolean;
-}): Promise<void> {
+}): Promise<GeneratedPoster | null> {
   const { team, xiPlayers, impactPlayer, heroPlayer, showPhotos } = opts;
   const theme = POSTER_THEMES[team.id];
 
-  // Parallel preload ALL images at once (instant if already cached!)
+  // Parallel preload ALL images + fonts at once (instant if already cached!)
   const urlsToLoad: (string | null | undefined)[] = [`/logos/${team.id}.png`];
   if (showPhotos) {
     urlsToLoad.push(heroPlayer?.photoUrl);
     xiPlayers.forEach((p) => urlsToLoad.push(p.photoUrl));
   }
-  const imgs = await preloadImagesParallel(urlsToLoad);
+  const [imgs] = await Promise.all([preloadImagesParallel(urlsToLoad), waitFontsReady()]);
 
   const W = 1080;
   const H = 1320;
@@ -287,7 +400,7 @@ export async function downloadPlayingXIPoster(opts: {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   // 1. Vibrant Team Gradient Background
   const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -356,8 +469,7 @@ export async function downloadPlayingXIPoster(opts: {
   // Left bottom Captain card
   ctx.save();
   ctx.fillStyle = 'rgba(9,11,18,0.84)';
-  ctx.beginPath();
-  ctx.roundRect(44, 895, 322, 118, 22);
+  drawRoundRect(ctx, 44, 895, 322, 118, 22);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.18)';
   ctx.lineWidth = 2;
@@ -375,8 +487,7 @@ export async function downloadPlayingXIPoster(opts: {
   if (impactPlayer) {
     ctx.save();
     ctx.fillStyle = 'rgba(9,11,18,0.88)';
-    ctx.beginPath();
-    ctx.roundRect(44, 1038, 322, 130, 22);
+    drawRoundRect(ctx, 44, 1038, 322, 130, 22);
     ctx.fill();
     ctx.strokeStyle = '#38BDF8';
     ctx.lineWidth = 2.5;
@@ -404,8 +515,7 @@ export async function downloadPlayingXIPoster(opts: {
 
     ctx.save();
     ctx.fillStyle = theme.ribbonBg;
-    ctx.beginPath();
-    ctx.roundRect(rightCenterX - 150, y - 48, 300, 38, 8);
+    drawRoundRect(ctx, rightCenterX - 150, y - 48, 300, 38, 8);
     ctx.fill();
     ctx.fillStyle = theme.ribbonText;
     ctx.font = 'italic 900 25px "Barlow Condensed", sans-serif';
@@ -524,7 +634,11 @@ export async function downloadPlayingXIPoster(opts: {
   ctx.textAlign = 'center';
   ctx.fillText('IPL 2027 COMPLETE TEAM & PLAYER EXPLORER', W / 2, H - 30);
 
-  await downloadCanvasFast(canvas, `${team.id}-ipl-2027-my-11.jpg`);
+  return canvasToPoster(
+    canvas,
+    `${team.id}-ipl-2027-my-11.jpg`,
+    `${team.shortName} IPL 2027 Playing XI`
+  );
 }
 
 /* ---------- 2. FAST FULL SQUAD POSTER EXPORT (1240×1560) ---------- */
@@ -533,7 +647,7 @@ export async function downloadFullSquadPoster(opts: {
   squad: Player[];
   showPhotos: boolean;
   showPrices: boolean;
-}): Promise<void> {
+}): Promise<GeneratedPoster | null> {
   const { team, squad, showPhotos, showPrices } = opts;
   const theme = POSTER_THEMES[team.id];
 
@@ -551,12 +665,12 @@ export async function downloadFullSquadPoster(opts: {
     return (b.priceCr ?? 0) - (a.priceCr ?? 0);
   });
 
-  // Preload logo + ALL 25 player photos in parallel!
+  // Preload logo + ALL 25 player photos + fonts in parallel!
   const urls: (string | null | undefined)[] = [`/logos/${team.id}.png`];
   if (showPhotos) {
     ordered.forEach((p) => urls.push(p.photoUrl));
   }
-  const imgs = await preloadImagesParallel(urls);
+  const [imgs] = await Promise.all([preloadImagesParallel(urls), waitFontsReady()]);
 
   const cols = 5;
   const rows = Math.max(1, Math.ceil(ordered.length / cols));
@@ -575,7 +689,7 @@ export async function downloadFullSquadPoster(opts: {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   // 1. Rich Franchise Gradient Background
   const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -633,8 +747,7 @@ export async function downloadFullSquadPoster(opts: {
   const pillW = 310;
   const pillX = startX + gridW - pillW;
   ctx.fillStyle = 'rgba(9,12,20,0.86)';
-  ctx.beginPath();
-  ctx.roundRect(pillX, 52, pillW, 112, 20);
+  drawRoundRect(ctx, pillX, 52, pillW, 112, 20);
   ctx.fill();
   ctx.strokeStyle = 'rgba(245,208,97,0.45)';
   ctx.lineWidth = 2;
@@ -667,8 +780,7 @@ export async function downloadFullSquadPoster(opts: {
 
     // Card frame
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x, y, cardW, cardH, 18);
+    drawRoundRect(ctx, x, y, cardW, cardH, 18);
     ctx.fillStyle = '#0A0D16';
     ctx.shadowColor = 'rgba(0,0,0,0.45)';
     ctx.shadowBlur = 16;
@@ -681,8 +793,7 @@ export async function downloadFullSquadPoster(opts: {
     // Portrait clip area
     const photoH = 164;
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x + 2, y + 2, cardW - 4, photoH, [16, 16, 0, 0]);
+    drawRoundRect(ctx, x + 2, y + 2, cardW - 4, photoH, [16, 16, 0, 0]);
     ctx.clip();
 
     // Subtle dark team gradient behind cutout
@@ -713,8 +824,7 @@ export async function downloadFullSquadPoster(opts: {
     // Bottom info strip inside card
     ctx.save();
     ctx.fillStyle = '#070910';
-    ctx.beginPath();
-    ctx.roundRect(x + 2, y + photoH, cardW - 4, cardH - photoH - 2, [0, 0, 16, 16]);
+    drawRoundRect(ctx, x + 2, y + photoH, cardW - 4, cardH - photoH - 2, [0, 0, 16, 16]);
     ctx.fill();
 
     // Player Name (auto-fit font size so long names never clip)
@@ -783,8 +893,7 @@ export async function downloadFullSquadPoster(opts: {
 
   ctx.save();
   ctx.fillStyle = 'rgba(9,12,20,0.88)';
-  ctx.beginPath();
-  ctx.roundRect(startX, footY, gridW, 74, 18);
+  drawRoundRect(ctx, startX, footY, gridW, 74, 18);
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.16)';
   ctx.lineWidth = 1.5;
@@ -812,5 +921,9 @@ export async function downloadFullSquadPoster(opts: {
   ctx.fillText('IPL 2027 EXPLORER', startX + gridW - 28, footY + 45);
   ctx.restore();
 
-  await downloadCanvasFast(canvas, `${team.id}-ipl-2027-full-squad.jpg`);
+  return canvasToPoster(
+    canvas,
+    `${team.id}-ipl-2027-full-squad.jpg`,
+    `${team.shortName} IPL 2027 Full Squad`
+  );
 }

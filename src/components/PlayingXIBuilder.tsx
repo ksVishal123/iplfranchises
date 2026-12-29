@@ -19,14 +19,17 @@ import type { Player, Team } from '../types/ipl';
 import { useAdmin } from '../context/AdminContext';
 import { getCountryFlag } from '../data/database';
 import { TeamLogo } from './TeamLogo';
+import { PosterSaveModal } from './PosterSaveModal';
 import {
   POSTER_THEMES,
   XI_ROW_CONFIG as ROW_CONFIG,
   downloadFullSquadPoster,
   downloadPlayingXIPoster,
+  isMobileBrowser,
   preloadImagesParallel,
   shortPosterName,
 } from '../utils/posterExport';
+import type { GeneratedPoster } from '../utils/posterExport';
 
 interface PlayingXIBuilderProps {
   team: Team;
@@ -48,7 +51,15 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadingSquad, setDownloadingSquad] = useState(false);
+  const [mobilePoster, setMobilePoster] = useState<GeneratedPoster | null>(null);
   const [activeSlotPicker, setActiveSlotPicker] = useState<number | 'impact' | null>(null);
+
+  const closeMobilePoster = () => {
+    if (mobilePoster) {
+      URL.revokeObjectURL(mobilePoster.url);
+      setMobilePoster(null);
+    }
+  };
 
   // Background prefetch all squad images + team logo so downloads happen instantaneously
   useEffect(() => {
@@ -127,17 +138,21 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
     }
   };
 
-  // Fast HD 1080x1320 Playing XI Poster Generator (parallel cached images + toBlob)
+  // Fast HD 1080x1320 Playing XI Poster Generator (parallel cached images + mobile Save/Share sheet)
   const handleDownloadPoster = async () => {
     setDownloading(true);
     try {
-      await downloadPlayingXIPoster({
+      const poster = await downloadPlayingXIPoster({
         team,
         xiPlayers,
         impactPlayer,
         heroPlayer,
         showPhotos: state.showPlayerPhotos,
       });
+      if (poster && isMobileBrowser()) {
+        if (mobilePoster) URL.revokeObjectURL(mobilePoster.url);
+        setMobilePoster(poster);
+      }
     } finally {
       setDownloading(false);
     }
@@ -147,12 +162,16 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
   const handleDownloadFullSquad = async () => {
     setDownloadingSquad(true);
     try {
-      await downloadFullSquadPoster({
+      const poster = await downloadFullSquadPoster({
         team,
         squad,
         showPhotos: state.showPlayerPhotos,
         showPrices: state.showPrices,
       });
+      if (poster && isMobileBrowser()) {
+        if (mobilePoster) URL.revokeObjectURL(mobilePoster.url);
+        setMobilePoster(poster);
+      }
     } finally {
       setDownloadingSquad(false);
     }
@@ -676,6 +695,8 @@ export const PlayingXIBuilder: React.FC<PlayingXIBuilderProps> = ({ team, squad 
           </div>
         </div>
       )}
+
+      <PosterSaveModal poster={mobilePoster} onClose={closeMobilePoster} />
     </div>
   );
 };

@@ -21,7 +21,9 @@ import type { AcquisitionType, PlayerRole } from '../types/ipl';
 import { TeamLogo } from '../components/TeamLogo';
 import { PlayerCard } from '../components/PlayerCard';
 import { PlayingXIBuilder } from '../components/PlayingXIBuilder';
-import { downloadFullSquadPoster, preloadImagesParallel } from '../utils/posterExport';
+import { PosterSaveModal } from '../components/PosterSaveModal';
+import { downloadFullSquadPoster, isMobileBrowser, preloadImagesParallel } from '../utils/posterExport';
+import type { GeneratedPoster } from '../utils/posterExport';
 
 export const TeamDetailPage: React.FC = () => {
   const { teamId } = useParams<{ teamId: string }>();
@@ -38,6 +40,7 @@ export const TeamDetailPage: React.FC = () => {
 
   const [squadView, setSquadView] = useState<'full' | 'xi'>('full');
   const [downloadingSquad, setDownloadingSquad] = useState(false);
+  const [mobilePoster, setMobilePoster] = useState<GeneratedPoster | null>(null);
   const [roleFilter, setRoleFilter] = useState<'All' | PlayerRole>('All');
   const [acqFilter, setAcqFilter] = useState<'All' | AcquisitionType>('All');
   const [originFilter, setOriginFilter] = useState<'All' | 'Indian' | 'Overseas'>('All');
@@ -100,16 +103,27 @@ export const TeamDetailPage: React.FC = () => {
   const breakdown = getTeamBreakdown(team.id);
   const xiCount = getTeamPlayingXI(team.id).xi.length;
 
+  const closeMobilePoster = () => {
+    if (mobilePoster) {
+      URL.revokeObjectURL(mobilePoster.url);
+      setMobilePoster(null);
+    }
+  };
+
   const handleDownloadSquad = async () => {
     if (squad.length === 0) return;
     setDownloadingSquad(true);
     try {
-      await downloadFullSquadPoster({
+      const poster = await downloadFullSquadPoster({
         team,
         squad,
         showPhotos: state.showPlayerPhotos,
         showPrices: state.showPrices,
       });
+      if (poster && isMobileBrowser()) {
+        if (mobilePoster) URL.revokeObjectURL(mobilePoster.url);
+        setMobilePoster(poster);
+      }
     } finally {
       setDownloadingSquad(false);
     }
@@ -653,6 +667,8 @@ export const TeamDetailPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      <PosterSaveModal poster={mobilePoster} onClose={closeMobilePoster} />
     </div>
   );
 };
